@@ -1,6 +1,7 @@
 const { Order, ORDER_STATUSES, NEGOTIATION_STATUSES } = require('../models/Order');
 const { Product } = require('../models/Product');
 const User = require('../models/User');
+const orderAuditService = require('../services/orderAuditService');
 
 /**
  * @desc    Create purchase request / initial offer (Buyer only)
@@ -131,6 +132,23 @@ const createOrder = async (req, res, next) => {
       .populate('farmerId', 'fullName email phone state district village')
       .populate('buyerId', 'fullName email phone state district village')
       .populate('productId', 'cropName category images unit pricePerUnit quantity qualityGrade');
+
+    // V3.5 Blockchain Audit: Record ORDER_CREATED
+    try {
+      await orderAuditService.recordOrderEvent({
+        order,
+        eventType: 'ORDER_CREATED',
+        eventData: {
+          requestedQuantity: numQuantity,
+          initialOfferPrice: numPrice,
+          buyerMessage: (buyerMessage || '').trim()
+        },
+        actorRole: 'buyer',
+        actorId: req.user._id
+      });
+    } catch (auditErr) {
+      console.warn('[Audit] Notice:', auditErr.message);
+    }
 
     res.status(201).json({
       success: true,
@@ -385,6 +403,24 @@ const submitCounterOffer = async (req, res, next) => {
 
     await order.save();
 
+    // V3.5 Blockchain Audit: Record BUYER_OFFER_SUBMITTED or FARMER_COUNTER_OFFERED
+    const auditEventType = senderRole === 'farmer' ? 'FARMER_COUNTER_OFFERED' : 'BUYER_OFFER_SUBMITTED';
+    try {
+      await orderAuditService.recordOrderEvent({
+        order,
+        eventType: auditEventType,
+        eventData: {
+          offeredPrice: numPrice,
+          offeredQuantity: numQty,
+          message: (message || '').trim()
+        },
+        actorRole: senderRole,
+        actorId: req.user._id
+      });
+    } catch (auditErr) {
+      console.warn('[Audit] Notice:', auditErr.message);
+    }
+
     const updatedOrder = await Order.findById(order._id)
       .populate('buyerId', 'fullName email phone')
       .populate('farmerId', 'fullName email phone')
@@ -494,6 +530,26 @@ const respondToOffer = async (req, res, next) => {
 
     await order.save();
 
+    // V3.5 Blockchain Audit: Record PRICE_AGREED or ORDER_CANCELLED (rejected)
+    const auditEventType = action === 'accept' ? 'PRICE_AGREED' : 'ORDER_CANCELLED';
+    try {
+      await orderAuditService.recordOrderEvent({
+        order,
+        eventType: auditEventType,
+        eventData: {
+          action,
+          agreedPrice: order.agreedPrice,
+          agreedQuantity: order.agreedQuantity,
+          totalAmount: order.totalAmount,
+          reason: message ? message.trim() : ''
+        },
+        actorRole: isFarmer ? 'farmer' : 'buyer',
+        actorId: req.user._id
+      });
+    } catch (auditErr) {
+      console.warn('[Audit] Notice:', auditErr.message);
+    }
+
     const updatedOrder = await Order.findById(order._id)
       .populate('buyerId', 'fullName email phone state district village')
       .populate('farmerId', 'fullName email phone state district village')
@@ -587,6 +643,24 @@ const confirmOrder = async (req, res, next) => {
     order.confirmedAt = new Date();
     await order.save();
 
+    // V3.5 Blockchain Audit: Record ORDER_CONFIRMED
+    try {
+      await orderAuditService.recordOrderEvent({
+        order,
+        eventType: 'ORDER_CONFIRMED',
+        eventData: {
+          agreedPrice: order.agreedPrice,
+          agreedQuantity: order.agreedQuantity,
+          totalAmount: order.totalAmount,
+          confirmedAt: order.confirmedAt
+        },
+        actorRole: 'buyer',
+        actorId: req.user._id
+      });
+    } catch (auditErr) {
+      console.warn('[Audit] Notice:', auditErr.message);
+    }
+
     const confirmedOrder = await Order.findById(order._id)
       .populate('buyerId', 'fullName email phone state district village')
       .populate('farmerId', 'fullName email phone state district village')
@@ -666,6 +740,23 @@ const cancelOrder = async (req, res, next) => {
 
     await order.save();
 
+    // V3.5 Blockchain Audit: Record ORDER_CANCELLED
+    try {
+      await orderAuditService.recordOrderEvent({
+        order,
+        eventType: 'ORDER_CANCELLED',
+        eventData: {
+          cancellationReason: order.cancellationReason,
+          cancelledBy: req.user._id,
+          wasConfirmed
+        },
+        actorRole: req.user.role,
+        actorId: req.user._id
+      });
+    } catch (auditErr) {
+      console.warn('[Audit] Notice:', auditErr.message);
+    }
+
     const cancelledOrder = await Order.findById(order._id)
       .populate('buyerId', 'fullName email phone')
       .populate('farmerId', 'fullName email phone')
@@ -721,6 +812,21 @@ const completeOrder = async (req, res, next) => {
     order.status = 'COMPLETED';
     order.completedAt = new Date();
     await order.save();
+
+    // V3.5 Blockchain Audit: Record ORDER_COMPLETED
+    try {
+      await orderAuditService.recordOrderEvent({
+        order,
+        eventType: 'ORDER_COMPLETED',
+        eventData: {
+          completedAt: order.completedAt
+        },
+        actorRole: req.user.role,
+        actorId: req.user._id
+      });
+    } catch (auditErr) {
+      console.warn('[Audit] Notice:', auditErr.message);
+    }
 
     const completedOrder = await Order.findById(order._id)
       .populate('buyerId', 'fullName email phone')

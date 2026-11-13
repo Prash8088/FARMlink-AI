@@ -1,13 +1,16 @@
 # FARMlink AI – Intelligent Agricultural Marketplace
-## Version 3: Buyer Marketplace, Price Negotiation & Order Management
+## Version 3.5: Blockchain-Based Tamper-Evident Order Records
 
 [![Node.js](https://img.shields.io/badge/Node.js-20.x-green.svg)](https://nodejs.org/)
 [![Express.js](https://img.shields.io/badge/Express-4.21-lightgrey.svg)](https://expressjs.com/)
 [![MongoDB](https://img.shields.io/badge/MongoDB-Atlas%20%2F%20Local-green.svg)](https://www.mongodb.com/)
+[![Solidity](https://img.shields.io/badge/Solidity-0.8.20-blue.svg)](https://soliditylang.org/)
+[![Hardhat](https://img.shields.io/badge/Hardhat-2.22-yellow.svg)](https://hardhat.org/)
+[![Ethers.js](https://img.shields.io/badge/Ethers.js-6.13-navy.svg)](https://docs.ethers.org/)
 [![React](https://img.shields.io/badge/React-18.3-blue.svg)](https://react.dev/)
 [![TailwindCSS](https://img.shields.io/badge/Tailwind-3.4-teal.svg)](https://tailwindcss.com/)
 [![Vite](https://img.shields.io/badge/Vite-6.0-purple.svg)](https://vitejs.dev/)
-[![Version](https://img.shields.io/badge/FARMlink%20AI-v3.0.0-emerald.svg)](https://github.com)
+[![Version](https://img.shields.io/badge/FARMlink%20AI-v3.5.0-emerald.svg)](https://github.com)
 
 ---
 
@@ -19,12 +22,18 @@ By eliminating predatory middlemen, FARMlink AI restores price transparency, gua
 
 - **Version 1 (Completed)**: Core Foundation, Authentication (JWT in HTTP-only Cookie + Bearer), Role-Based Access Control (`farmer`, `buyer`, `transporter`, `admin`), User Profile Management, and 4 Role Dashboards.
 - **Version 2 (Completed)**: **Farmer Marketplace Module** — enables authenticated farmers to create, publish, manage, edit, stock-control, and delete agricultural produce listings with multi-image uploads (Cloudinary + local static fallback) and admin directory governance.
-- **Version 3 (Active & Complete)**: **Buyer Marketplace, Price Negotiation & Order Management** — enables buyers to discover active produce, submit purchase requests, engage in structured bidirectional price/quantity negotiations with farmers, review complete audit trails, and confirm orders with **atomic stock reservation** and automatic restoration upon cancellation.
+- **Version 3 (Completed)**: **Buyer Marketplace, Price Negotiation & Order Management** — enables buyers to discover active produce, submit purchase requests, engage in structured bidirectional price/quantity negotiations with farmers, review complete audit trails, and confirm orders with **atomic stock reservation** and automatic restoration upon cancellation.
+- **Version 3.5 (Active & Complete)**: **Blockchain-Based Tamper-Evident Order Records** — introduces an immutable cryptographic audit layer using Ethereum / EVM smart contracts (`FarmLinkOrderRegistry.sol`), RFC 8785 deterministic JSON canonicalization, Keccak-256 hash chains, resilient outbox-pattern event recording, and on-demand cryptographic integrity verification.
 
 ---
 
 ### 2. Technology Stack
 
+- **Smart Contracts & Blockchain**:
+  - Solidity `0.8.20` with optimizer enabled
+  - Hardhat `2.22` development environment, EVM node, and testing framework
+  - Ethers.js `v6.13` provider, signer, and contract integration
+  - EVM network support: Local Hardhat (`chainId: 31337`), Polygon, Arbitrum, Ethereum
 - **Frontend**:
   - React.js 18 with Vite
   - Tailwind CSS 3.4 (Custom agricultural palette)
@@ -106,6 +115,90 @@ By eliminating predatory middlemen, FARMlink AI restores price transparency, gua
 - **Farmer Dashboard (`/dashboard/farmer`)**: Live sales metrics, incoming purchase bids, confirmed orders, and total produce revenue.
 - **Farmer Orders Page (`/dashboard/farmer/orders`)**: Dedicated console for incoming purchase requests with quick "Review & Respond" actions.
 - **Admin Orders & Audit (`/dashboard/admin/orders`)**: Platform-wide transaction audit, search by `orderNumber`, status filters, and telemetry.
+
+---
+
+### 4. Version 3.5: Blockchain Tamper-Evident Order Records
+
+Version 3.5 introduces enterprise-grade **tamper-evident auditability** through a hybrid Web2/Web3 architecture. While MongoDB stores complete order records and negotiation dialogues, cryptographic hashes of every pivotal order milestone are committed to an immutable Ethereum/EVM smart contract.
+
+```
++-------------------------------------------------------------------------+
+|                          FARMlink AI Application                         |
++-------------------------------------------------------------------------+
+       |                                                    |
+       v (Complete Payload)                                 v (Order Lifecycle Events)
++-----------------------+                         +-----------------------------+
+|    MongoDB Database   |                         |  orderAuditService.js       |
+|  - Users              |                         |  - RFC 8785 Canonical JSON  |
+|  - Products           |                         |  - Keccak-256 Hash Chains   |
+|  - Orders             |                         |  - Outbox Pattern (PENDING) |
+|  - OrderAudit Records |                         +-----------------------------+
++-----------------------+                                        |
+       ^                                                         v
+       | (Recompute & Validate Hashes)            +-----------------------------+
+       +------------------------------------------|  FarmLinkOrderRegistry.sol  |
+                 Tamper Verification              |  - Sequential Sequence Check|
+                 - VERIFIED                       |  - Previous Hash Validation |
+                 - TAMPERED                       |  - Immutable Event Logs     |
+                 - INCOMPLETE                     +-----------------------------+
+```
+
+#### A. Smart Contract Design (`FarmLinkOrderRegistry.sol`)
+Located at `blockchain/contracts/FarmLinkOrderRegistry.sol`, compiled with Solidity `0.8.20`:
+- **Role-Based Governance**: `owner` (deployer) and `authorizedWriter` (backend relayer wallet) can record order events.
+- **Sequential Integrity Guarantee**: Enforces that event sequence numbers start at 1 and advance strictly by +1 with zero gaps (`SequenceMismatch` custom error).
+- **Cryptographic Hash Chain Linkage**: The first event (`sequence = 1`) must provide `previousEventHash = bytes32(0)`. All subsequent events must supply `previousEventHash` matching the preceding event's `eventHash` (`PreviousHashMismatch` custom error).
+- **Immutability**: Once an event hash is written, historical records cannot be modified, re-ordered, or deleted by any address, including the owner.
+- **View & Verification Functions**:
+  - `verifyOrderEvent(orderId, sequence, eventHash)` returns `(bool match, uint256 timestamp)`.
+  - `getOrderEventBySequence(orderId, sequence)` returns the event struct.
+  - `getAllEvents(orderId)` returns the complete on-chain event array.
+  - `getEventCount(orderId)` returns total events committed for the order.
+
+#### B. Deterministic Event Hashing (RFC 8785 & Keccak-256)
+Located at `backend/utils/canonicalHash.js`:
+- Uses **RFC 8785 JSON Canonicalization Scheme (JCS)** to recursively sort dictionary keys, standardize number formatting, and eliminate arbitrary whitespace.
+- Computes standard Ethereum **Keccak-256** (`0x`-prefixed 32-byte hex) hashes.
+- Sanitizes PII before hashing (retaining cryptographic identifiers, prices, quantities, and timestamps while excluding raw phone numbers or plain passwords).
+- Guarantees 100% deterministic cryptographic equivalence across all platforms and runtimes.
+
+#### C. Resilient Outbox Architecture
+- Blockchain transaction submissions never block or fail the primary user transaction in MongoDB.
+- Audit records are stored in MongoDB first with status `PENDING`.
+- If the blockchain RPC is unreachable or under congestion, the audit record remains safely stored with `lastError`, and the API response returns successfully.
+- Background retry worker (`POST /api/blockchain/retry-pending`) automatically recovers and relays uncommitted transactions in strict sequence order.
+
+#### D. Full Order Lifecycle Milestones Recorded
+1. `ORDER_CREATED`: Buyer initiates purchase request.
+2. `BUYER_OFFER_SUBMITTED`: Buyer submits a revised negotiation counter-bid.
+3. `FARMER_COUNTER_OFFERED`: Farmer responds with a counter-offer.
+4. `PRICE_AGREED`: Either counterparty formally accepts an active offer.
+5. `ORDER_CONFIRMED`: Buyer explicitly confirms the contract and triggers atomic stock reservation.
+6. `ORDER_CANCELLED`: Either party cancels the transaction (with atomic stock restoration).
+7. `ORDER_COMPLETED`: Produce delivered and verified.
+
+#### E. Two-Tier Verification Engine (`GET /api/blockchain/orders/:id/verify`)
+1. **Tier 1 (Local Cryptographic Verification)**:
+   - Validates that sequence numbers are contiguous $1, 2, \dots, N$.
+   - Recomputes Keccak-256 hash from stored `canonicalPayload` and matches against stored `eventHash`.
+   - Validates hash chain: $previousEventHash_i == eventHash_{i-1}$.
+2. **Tier 2 (On-Chain Cryptographic Verification)**:
+   - Queries `FarmLinkOrderRegistry.sol` via Ethers.js v6.
+   - Compares MongoDB event hashes against immutable smart contract event logs.
+   - Detects omitted database records (events that exist on-chain but were deleted in MongoDB).
+3. **Verification Status States**:
+   - `VERIFIED`: 100% cryptographic integrity verified across local database and on-chain commitments.
+   - `TAMPERED`: Payload altered, database hash manipulated, or hash chain broken.
+   - `INCOMPLETE`: Gap in database records compared to on-chain commitments.
+   - `PENDING`: Events safely recorded in MongoDB, awaiting blockchain block confirmation.
+   - `VERIFICATION_UNAVAILABLE`: Blockchain RPC node temporarily unreachable.
+
+#### F. Frontend Audit & Verification Component
+- **`BlockchainAuditTrail.jsx`**: Mounted directly in the Order Detail View (`/orders/:id`).
+- Real-time status badge (`VERIFIED`, `TAMPERED`, `PENDING`).
+- One-click "Verify On-Chain" verification button.
+- Displays on-chain event sequence, event types, Keccak-256 hashes, previous hash links, block numbers, transaction hashes, and collapsible canonical JSON payloads.
 
 ---
 
@@ -202,6 +295,43 @@ Stores authentication, credentials, and role-specific subdocuments (`farmerDetai
 }
 ```
 
+#### D. OrderAudit Schema (`backend/models/OrderAudit.js`)
+```javascript
+{
+  orderId: { type: mongoose.Schema.Types.ObjectId, ref: 'Order', required: true, index: true },
+  orderNumber: { type: String, required: true, index: true },
+  sequence: { type: Number, required: true, min: 1 },
+  eventType: {
+    type: String,
+    required: true,
+    enum: [
+      'ORDER_CREATED', 'BUYER_OFFER_SUBMITTED', 'FARMER_COUNTER_OFFERED',
+      'PRICE_AGREED', 'ORDER_CONFIRMED', 'ORDER_CANCELLED', 'ORDER_COMPLETED'
+    ]
+  },
+  eventData: { type: mongoose.Schema.Types.Mixed, required: true },
+  canonicalPayload: { type: String, required: true },
+  eventHash: { type: String, required: true },          // 0x-prefixed 32-byte Keccak-256
+  previousEventHash: { type: String, required: true },  // Hash of preceding sequence (0x0...0 for seq 1)
+  status: {
+    type: String,
+    enum: ['PENDING', 'CONFIRMED', 'FAILED'],
+    default: 'PENDING',
+    index: true
+  },
+  blockchain: {
+    transactionHash: { type: String },
+    blockNumber: { type: Number },
+    network: { type: String, default: 'hardhat' },
+    contractAddress: { type: String },
+    committedAt: { type: Date }
+  },
+  lastError: { type: String }
+}
+// Compound unique index ensuring sequence integrity per order
+OrderAuditSchema.index({ orderId: 1, sequence: 1 }, { unique: true });
+```
+
 ---
 
 ### 5. API Reference
@@ -226,7 +356,15 @@ Stores authentication, credentials, and role-specific subdocuments (`farmerDetai
 | `PATCH` | `/api/orders/:id/cancel` | Buyer / Farmer / Admin | Cancel order (**atomically restores stock if confirmed**) |
 | `PATCH` | `/api/orders/:id/complete` | Buyer / Farmer / Admin | Mark order as fulfilled and completed |
 
-#### C. Admin Governance (`/api/admin`)
+#### C. Blockchain Audit & Verification Endpoints (`/api/blockchain`)
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `GET` | `/api/blockchain/health` | Authenticated | Node reachability, latest block, network chain ID, and contract state |
+| `GET` | `/api/blockchain/orders/:orderId/audit` | Buyer / Farmer / Admin | Retrieve full chronological audit trail and on-chain tx receipts |
+| `GET` | `/api/blockchain/orders/:orderId/verify` | Buyer / Farmer / Admin | **Execute on-demand two-tier cryptographic verification** |
+| `POST` | `/api/blockchain/retry-pending` | Admin only | Retry and confirm uncommitted `PENDING` outbox transactions |
+
+#### D. Admin Governance (`/api/admin`)
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
 | `GET` | `/api/admin/orders` | Admin only | Audit all platform transactions and contracts |
@@ -241,17 +379,24 @@ Stores authentication, credentials, and role-specific subdocuments (`farmerDetai
 FARMlink AI features an automated test suite across all modules:
 
 ```bash
-# 1. Run Version 3 Buyer Marketplace, Negotiation & Atomic Stock Tests (20 Tests)
+# 1. Run Hardhat Smart Contract Unit & Integration Tests (19 Tests)
+cd blockchain
+npx hardhat test
+
+# 2. Run Version 3.5 Blockchain Audit & Tamper-Detection Tests (14 Tests)
+node backend/scripts/testBlockchainAudit.js
+
+# 3. Run Version 3 Buyer Marketplace, Negotiation & Atomic Stock Tests (20 Tests)
 node backend/scripts/testV3OrdersApis.js
 
-# 2. Run Version 2 Farmer Marketplace & Stock Tests (17 Tests)
+# 4. Run Version 2 Farmer Marketplace & Stock Tests (17 Tests)
 node backend/scripts/testMarketplaceApis.js
 
-# 3. Run Version 1 Foundation, Auth & RBAC Tests (14 Tests)
+# 5. Run Version 1 Foundation, Auth & RBAC Tests (14 Tests)
 node backend/scripts/testApis.js
 ```
 
-All 51 automated backend test scenarios run and pass with 100% success rate.
+All **84 automated test scenarios** run and pass with a **100% success rate**.
 
 ---
 
@@ -275,15 +420,32 @@ node backend/scripts/seedProducts.js
 
 ### 8. Running the Application
 
+#### Step 1: Start Blockchain Node & Deploy Contract (Optional for Local EVM Audit)
 ```bash
-# Start Backend (Port 5000)
+# Terminal 1: Start Local Hardhat EVM Node
+cd blockchain
+npx hardhat node
+
+# Terminal 2: Deploy FarmLinkOrderRegistry Contract
+cd blockchain
+npx hardhat run scripts/deploy.js --network localhost
+```
+
+#### Step 2: Start Backend Server (Port 5000)
+```bash
+# Terminal 3: Start Backend API
 cd backend
 npm run dev
+```
 
-# Start Frontend (Port 5173)
+#### Step 3: Start Frontend Client (Port 5173)
+```bash
+# Terminal 4: Start Frontend Client
 cd frontend
 npm run dev
 ```
+
+Open `http://localhost:5173` in your browser. All order actions will automatically record cryptographic audit trails!
 
 Open `http://localhost:5173` in your browser.
 

@@ -13,6 +13,7 @@ const adminRoutes = require('./routes/adminRoutes');
 const productRoutes = require('./routes/productRoutes');
 const marketplaceRoutes = require('./routes/marketplaceRoutes');
 const orderRoutes = require('./routes/orderRoutes');
+const blockchainRoutes = require('./routes/blockchainRoutes');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 const { apiLimiter } = require('./middleware/rateLimiter');
 
@@ -72,12 +73,13 @@ app.get('/api/health', (req, res) => {
     status: 'healthy',
     timestamp: new Date().toISOString(),
     service: 'FARMlink AI API',
-    version: '3.0.0',
+    version: '3.5.0',
     environment: process.env.NODE_ENV || 'development',
     modules: [
       'Foundation & RBAC (V1)',
       'Farmer Marketplace (V2)',
-      'Buyer Marketplace, Price Negotiation & Orders (V3)'
+      'Buyer Marketplace, Price Negotiation & Orders (V3)',
+      'Blockchain-Based Tamper-Evident Order Audit (V3.5)'
     ]
   });
 });
@@ -92,6 +94,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/marketplace', marketplaceRoutes);
 app.use('/api/orders', orderRoutes);
+app.use('/api/blockchain', blockchainRoutes);
 
 // Error Handling Middlewares
 app.use(notFound);
