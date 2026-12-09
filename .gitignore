@@ -18,6 +18,14 @@ cache/
 blockchain/artifacts/
 blockchain/cache/
 
+# Python AI Service
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+ai-service/.venv/
+
 # Logs
 logs/
 *.log

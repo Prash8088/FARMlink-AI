@@ -5,6 +5,8 @@ import { StatCard } from '../../components/common/StatCard';
 import { formatDate, formatCurrency } from '../../utils/formatters';
 import { ORDER_STATUS_CONFIG } from '../../utils/constants';
 import { orderService } from '../../services/orderService';
+import { BuyerSourcingPreferencesCard } from '../../components/matching/BuyerSourcingPreferencesCard';
+import { AiRecommendedProductsWidget } from '../../components/matching/AiRecommendedProductsWidget';
 import {
   Building2,
   ShoppingBag,
@@ -37,6 +39,7 @@ export const BuyerDashboard = () => {
     totalSpent: 0
   });
   const [loading, setLoading] = useState(true);
+  const [aiRefreshKey, setAiRefreshKey] = useState(0);
 
   useEffect(() => {
     const fetchBuyerData = async () => {
@@ -64,7 +67,7 @@ export const BuyerDashboard = () => {
         <div className="relative z-10 max-w-2xl">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-800/60 text-blue-200 border border-blue-500/30 text-xs font-semibold uppercase tracking-wider mb-3">
             <Building2 className="w-3.5 h-3.5 text-blue-300" />
-            <span>Agri Procurement & Logistics Console • Version 4.0</span>
+            <span>Agri Procurement, Logistics & AI Matching Console • Version 5.0</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
             Welcome, {user?.fullName || 'Buyer'}!
@@ -280,8 +283,13 @@ export const BuyerDashboard = () => {
               <span>Edit Delivery & Business Details</span>
             </Link>
           </div>
+
+          <BuyerSourcingPreferencesCard onPreferencesSaved={() => setAiRefreshKey((k) => k + 1)} />
         </div>
       </div>
+
+      {/* V5.0 AI Recommended Produce Lots */}
+      <AiRecommendedProductsWidget refreshTrigger={aiRefreshKey} />
     </div>
   );
 };

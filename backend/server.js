@@ -17,6 +17,7 @@ const blockchainRoutes = require('./routes/blockchainRoutes');
 const transporterRoutes = require('./routes/transporterRoutes');
 const transportRoutes = require('./routes/transportRoutes');
 const deliveryRoutes = require('./routes/deliveryRoutes');
+const matchingRoutes = require('./routes/matchingRoutes');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 const { apiLimiter } = require('./middleware/rateLimiter');
 
@@ -76,14 +77,15 @@ app.get('/api/health', (req, res) => {
     status: 'healthy',
     timestamp: new Date().toISOString(),
     service: 'FARMlink AI API',
-    version: '4.0.0',
+    version: '5.0.0',
     environment: process.env.NODE_ENV || 'development',
     modules: [
       'Foundation & RBAC (V1)',
       'Farmer Marketplace (V2)',
       'Buyer Marketplace, Price Negotiation & Orders (V3)',
       'Blockchain-Based Tamper-Evident Order Audit (V3.5)',
-      'Integrated Logistics & Freight Transport Management (V4)'
+      'Integrated Logistics & Freight Transport Management (V4)',
+      'AI-Powered Intelligent Buyer Matching Engine (V5)'
     ]
   });
 });
@@ -102,6 +104,7 @@ app.use('/api/blockchain', blockchainRoutes);
 app.use('/api/transporters', transporterRoutes);
 app.use('/api/transport', transportRoutes);
 app.use('/api/deliveries', deliveryRoutes);
+app.use('/api/matching', matchingRoutes);
 
 // Error Handling Middlewares
 app.use(notFound);
@@ -112,7 +115,7 @@ const PORT = process.env.PORT || 5000;
 if (require.main === module) {
   const server = app.listen(PORT, () => {
     console.log(`===============================================`);
-    console.log(` FARMlink AI Server (v4.0) running in ${process.env.NODE_ENV || 'development'} mode`);
+    console.log(` FARMlink AI Server (v5.0) running in ${process.env.NODE_ENV || 'development'} mode`);
     console.log(` Port: ${PORT}`);
     console.log(` Health: http://localhost:${PORT}/api/health`);
     console.log(`===============================================`);

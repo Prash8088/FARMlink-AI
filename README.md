@@ -1,9 +1,12 @@
 # FARMlink AI – Intelligent Agricultural Marketplace
-## Version 4.0: Integrated Transportation and Logistics Management
+## Version 5.0: AI-Powered Intelligent Buyer Matching Engine
 
 [![Node.js](https://img.shields.io/badge/Node.js-20.x-green.svg)](https://nodejs.org/)
 [![Express.js](https://img.shields.io/badge/Express-4.21-lightgrey.svg)](https://expressjs.com/)
 [![MongoDB](https://img.shields.io/badge/MongoDB-Atlas%20%2F%20Local-green.svg)](https://www.mongodb.com/)
+[![Python](https://img.shields.io/badge/Python-3.12-blue.svg)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-teal.svg)](https://fastapi.tiangolo.com/)
+[![Scikit-Learn](https://img.shields.io/badge/Scikit--Learn-ML%20GBRT-orange.svg)](https://scikit-learn.org/)
 [![Solidity](https://img.shields.io/badge/Solidity-0.8.20-blue.svg)](https://soliditylang.org/)
 [![Hardhat](https://img.shields.io/badge/Hardhat-2.22-yellow.svg)](https://hardhat.org/)
 [![Ethers.js](https://img.shields.io/badge/Ethers.js-6.13-navy.svg)](https://docs.ethers.org/)
@@ -12,7 +15,7 @@
 [![React](https://img.shields.io/badge/React-18.3-blue.svg)](https://react.dev/)
 [![TailwindCSS](https://img.shields.io/badge/Tailwind-3.4-teal.svg)](https://tailwindcss.com/)
 [![Vite](https://img.shields.io/badge/Vite-6.0-purple.svg)](https://vitejs.dev/)
-[![Version](https://img.shields.io/badge/FARMlink%20AI-v4.0.0-emerald.svg)](https://github.com)
+[![Version](https://img.shields.io/badge/FARMlink%20AI-v5.0.0-emerald.svg)](https://github.com)
 
 ---
 
@@ -26,11 +29,18 @@ By eliminating predatory middlemen, FARMlink AI restores price transparency, gua
 - **Version 2 (Completed)**: **Farmer Marketplace Module** — enables authenticated farmers to create, publish, manage, edit, stock-control, and delete agricultural produce listings with multi-image uploads (Cloudinary + local static fallback) and admin directory governance.
 - **Version 3 (Completed)**: **Buyer Marketplace, Price Negotiation & Order Management** — enables buyers to discover active produce, submit purchase requests, engage in structured bidirectional price/quantity negotiations with farmers, review complete audit trails, and confirm orders with **atomic stock reservation** and automatic restoration upon cancellation.
 - **Version 3.5 (Completed)**: **Blockchain-Based Tamper-Evident Order Records** — introduces an immutable cryptographic audit layer using Ethereum / EVM smart contracts (`FarmLinkOrderRegistry.sol`), RFC 8785 deterministic JSON canonicalization, Keccak-256 hash chains, resilient outbox-pattern event recording, and on-demand cryptographic integrity verification.
-- **Version 4.0 (Active & Complete)**: **Integrated Transportation & Logistics Management** — connects verified carriers with confirmed farm transactions, supports multi-vehicle fleet specifications, capacity-constrained matching, competitive transporter quotations, sequential transit tracking with road curvature estimation, OpenStreetMap/Leaflet visualization, and blockchain-audited logistics waybills.
+- **Version 4.0 (Completed)**: **Integrated Transportation & Logistics Management** — connects verified carriers with confirmed farm transactions, supports multi-vehicle fleet specifications, capacity-constrained matching, competitive transporter quotations, sequential transit tracking with road curvature estimation, OpenStreetMap/Leaflet visualization, and blockchain-audited logistics waybills.
+- **Version 5.0 (Active & Complete)**: **AI-Powered Intelligent Buyer Matching Engine** — isolated **Python FastAPI + Scikit-learn** (`GradientBoostingClassifier`) ML microservice paired with Node.js feature orchestration (`BuyerPreference`, `BuyerMatchLog`, unit normalization to quintals, geodesic/OSRM proximity scoring, deterministic fallback, and explainable match reasons) to rank top buyers for farmer produce and top crops for commercial buyers.
 
 ---
 
 ### 2. Technology Stack
+
+- **AI & Machine Learning Microservice (`ai-service/`)**:
+  - Python 3.12 + **FastAPI** + Uvicorn ASGI server
+  - **Scikit-learn** (`GradientBoostingClassifier`), **Pandas**, **NumPy**, **Joblib**, **Pydantic v2**
+  - 11-feature compatibility vector combining structured `BuyerPreference` constraints, `Order` historical affinity/completion behavior, crop keyword Jaccard similarity, normalized `₹/quintal` pricing, and geodesic delivery proximity
+  - Resilient Node.js deterministic heuristic fallback if FastAPI is offline
 
 - **Smart Contracts & Blockchain**:
   - Solidity `0.8.20` with optimizer enabled
@@ -617,7 +627,6 @@ OrderAuditSchema.index({ orderId: 1, sequence: 1 }, { unique: true });
 | `POST` | `/api/blockchain/retry-pending` | Admin only | Retry and confirm uncommitted `PENDING` outbox transactions |
 
 #### I. Admin Governance (`/api/admin`)
-#### I. Admin Governance (`/api/admin`)
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
 | `GET` | `/api/admin/orders` | Admin only | Audit all platform transactions and contracts |
@@ -625,34 +634,97 @@ OrderAuditSchema.index({ orderId: 1, sequence: 1 }, { unique: true });
 | `GET` | `/api/admin/products` | Admin only | View all listings across all farmers |
 | `PATCH` | `/api/admin/products/:id/status` | Admin only | Deactivate or restore inappropriate listings |
 
+#### J. AI Buyer Matching Engine (`/api/matching` & FastAPI `ai-service/`)
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `GET` | `/api/matching/health` | Authenticated | Check Node matching orchestration & FastAPI ML model status |
+| `GET` | `/api/matching/preferences` | Buyer / Admin | Get structured buyer sourcing preferences (default fallback if unset) |
+| `PUT` | `/api/matching/preferences` | Buyer / Admin | Create or update buyer crop, quantity, budget & location preferences (normalized to quintals) |
+| `GET` | `/api/matching/buyers/for-product/:productId` | Product Farmer / Admin | Rank top compatible buyers with ML probability score, component breakdown & human-readable reasons |
+| `GET` | `/api/matching/products/for-buyer` | Buyer / Admin | Reverse-rank active marketplace listings matching the buyer's profile & sourcing preferences |
+| `POST` | `/api/matching/feedback` | Buyer / Farmer / Admin | Record farmer/buyer feedback (`RECOMMENDED`, `SHORTLISTED`, `INVITED`, `DISMISSED`, `ORDER_CREATED`) |
+| `POST` | `/api/matching/admin/retrain` | Admin only | Trigger ML model retraining on live historical orders + synthetic prior |
+
+> **Python FastAPI Microservice Direct Endpoints** (`http://127.0.0.1:8000`): `GET /health`, `POST /api/v1/match/buyers`, `POST /api/v1/match/products`, `POST /api/v1/model/retrain`.
+
+---
+
+### 7.5 Version 5.0 Database Schemas & Architecture
+
+#### I. BuyerPreference Schema (`backend/models/BuyerPreference.js`)
+```javascript
+{
+  buyerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, unique: true },
+  preferredCategories: [String],        // Normalized against PRODUCT_CATEGORIES
+  preferredCrops: [String],             // Specific varieties (e.g. 'Sharbati Wheat')
+  preferredQualityGrades: [String],     // ['Grade A', 'Organic Certified', ...]
+  minQuantity: Number,
+  maxQuantity: Number,
+  quantityUnit: { type: String, enum: ['kg', 'quintal', 'ton'], default: 'quintal' },
+  maxPricePerUnit: Number,
+  priceUnit: { type: String, enum: ['kg', 'quintal', 'ton'], default: 'quintal' },
+  minQuantityInQuintals: Number,        // Auto-computed pre-validate hook
+  maxQuantityInQuintals: Number,        // Auto-computed pre-validate hook
+  maxPricePerQuintal: Number,           // Auto-computed pre-validate hook
+  preferredStates: [String],
+  preferredDistricts: [String],
+  maxDistanceKm: { type: Number, default: 600 },
+  isActivelySourcing: { type: Boolean, default: true }
+}
+```
+
+#### J. BuyerMatchLog Schema (`backend/models/BuyerMatchLog.js`)
+```javascript
+{
+  productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
+  farmerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  buyerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  matchScore: Number,
+  scoreBreakdown: Object,
+  modelVersion: String,
+  action: {
+    type: String,
+    enum: ['RECOMMENDED', 'SHORTLISTED', 'INVITED', 'DISMISSED', 'ORDER_CREATED'],
+    default: 'RECOMMENDED'
+  },
+  notes: String
+}
+```
+
 ---
 
 ### 8. Automated Testing & Verification
 
-FARMlink AI features an automated test suite across all 6 modules:
+FARMlink AI features an automated test suite across all 7 modules (Python FastAPI + Solidity Hardhat + 6 Node.js API suites):
 
 ```bash
-# 1. Run Version 4.0 Logistics & Freight Management Tests (18 Tests)
+# 1. Run Version 5.0 FastAPI ML Microservice Unit Tests (4 Tests)
+PYTHONPATH=ai-service ai-service\.venv\Scripts\python.exe -m pytest ai-service\tests -v
+
+# 2. Run Version 5.0 End-to-End AI Buyer Matching API Tests (8 Tests)
+node backend/scripts/testMatchingApis.js
+
+# 3. Run Version 4.0 Logistics & Freight Management Tests (18 Tests)
 node backend/scripts/testLogisticsApis.js
 
-# 2. Run Hardhat Smart Contract Unit & Integration Tests (19 Tests)
+# 4. Run Hardhat Smart Contract Unit & Integration Tests (19 Tests)
 cd blockchain
 npx hardhat test
 
-# 3. Run Version 3.5 Blockchain Audit & Tamper-Detection Tests (14 Tests)
+# 5. Run Version 3.5 Blockchain Audit & Tamper-Detection Tests (14 Tests)
 node backend/scripts/testBlockchainAudit.js
 
-# 4. Run Version 3 Buyer Marketplace, Negotiation & Atomic Stock Tests (20 Tests)
+# 6. Run Version 3 Buyer Marketplace, Negotiation & Atomic Stock Tests (20 Tests)
 node backend/scripts/testV3OrdersApis.js
 
-# 5. Run Version 2 Farmer Marketplace & Stock Tests (17 Tests)
+# 7. Run Version 2 Farmer Marketplace & Stock Tests (17 Tests)
 node backend/scripts/testMarketplaceApis.js
 
-# 6. Run Version 1 Foundation, Auth & RBAC Tests (14 Tests)
+# 8. Run Version 1 Foundation, Auth & RBAC Tests (14 Tests)
 node backend/scripts/testApis.js
 ```
 
-All **102 automated test scenarios** run and pass with a **100% success rate**.
+All **114 automated test scenarios** run and pass with a **100% success rate**.
 
 ---
 
@@ -688,21 +760,28 @@ cd blockchain
 npx hardhat run scripts/deploy.js --network localhost
 ```
 
-#### Step 2: Start Backend Server (Port 5000)
+#### Step 2: Start AI Matching Microservice (Port 8000)
 ```bash
-# Terminal 3: Start Backend API
+# Terminal 3: Start Python FastAPI ML Service
+cd ai-service
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+#### Step 3: Start Backend Server (Port 5000)
+```bash
+# Terminal 4: Start Backend API
 cd backend
 npm run dev
 ```
 
-#### Step 3: Start Frontend Client (Port 5173)
+#### Step 4: Start Frontend Client (Port 5173)
 ```bash
-# Terminal 4: Start Frontend Client
+# Terminal 5: Start Frontend Client
 cd frontend
 npm run dev
 ```
 
-Open `http://localhost:5173` in your browser. All order actions will automatically record cryptographic audit trails and enable full transport management!
+Open `http://localhost:5173` in your browser. All order actions automatically record cryptographic audit trails, enable full transport management, and power AI buyer matching across Farmer and Buyer dashboards!
 
 ---
 
