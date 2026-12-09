@@ -20,6 +20,7 @@ import { ProfilePage } from '../pages/common/ProfilePage';
 import { EditProfilePage } from '../pages/common/EditProfilePage';
 import { SettingsPage } from '../pages/common/SettingsPage';
 import { OrderDetailPage } from '../pages/common/OrderDetailPage';
+import { LogisticsTrackerPage } from '../pages/common/LogisticsTrackerPage';
 
 // Dashboards
 import { FarmerDashboard } from '../dashboards/farmer/FarmerDashboard';
@@ -39,6 +40,7 @@ import { MarketplaceProductDetailPage } from '../pages/buyer/MarketplaceProductD
 import { BuyerOrdersPage } from '../pages/buyer/BuyerOrdersPage';
 import { FarmerOrdersPage } from '../pages/farmer/FarmerOrdersPage';
 import { AdminOrdersPage } from '../pages/admin/AdminOrdersPage';
+import { AdminLogisticsPage } from '../pages/admin/AdminLogisticsPage';
 
 // Helper component to redirect /dashboard to role-specific dashboard
 const DashboardRedirect = () => {
@@ -133,6 +135,14 @@ export const AppRoutes = () => {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/dashboard/farmer/logistics"
+          element={
+            <ProtectedRoute allowedRoles={['farmer']}>
+              <LogisticsTrackerPage />
+            </ProtectedRoute>
+          }
+        />
 
         {/* Buyer Dashboard & Orders (Version 3) */}
         <Route
@@ -156,6 +166,14 @@ export const AppRoutes = () => {
           element={
             <ProtectedRoute allowedRoles={['buyer', 'admin']}>
               <OrderDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/dashboard/buyer/logistics"
+          element={
+            <ProtectedRoute allowedRoles={['buyer']}>
+              <LogisticsTrackerPage />
             </ProtectedRoute>
           }
         />
@@ -192,6 +210,14 @@ export const AppRoutes = () => {
           element={
             <ProtectedRoute allowedRoles={['admin']}>
               <OrderDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/dashboard/admin/logistics"
+          element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <AdminLogisticsPage />
             </ProtectedRoute>
           }
         />

@@ -75,7 +75,7 @@ export const FarmerDashboard = () => {
         <div className="relative z-10 max-w-2xl">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-900/60 text-emerald-200 border border-emerald-500/30 text-xs font-semibold uppercase tracking-wider mb-3">
             <Sprout className="w-3.5 h-3.5 text-emerald-300" />
-            <span>Farmer Operations Console • Version 3 Active</span>
+            <span>Farmer Operations & Logistics Console • Version 4.0</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
             Namaste, {user?.fullName || 'Farmer'}!

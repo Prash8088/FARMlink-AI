@@ -64,7 +64,7 @@ export const BuyerDashboard = () => {
         <div className="relative z-10 max-w-2xl">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-800/60 text-blue-200 border border-blue-500/30 text-xs font-semibold uppercase tracking-wider mb-3">
             <Building2 className="w-3.5 h-3.5 text-blue-300" />
-            <span>Agri Procurement Console • Version 3</span>
+            <span>Agri Procurement & Logistics Console • Version 4.0</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
             Welcome, {user?.fullName || 'Buyer'}!
