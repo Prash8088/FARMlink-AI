@@ -1,9 +1,9 @@
 {
-  "modelVersion": "v6.0-percrop-histgbr-q",
-  "selectedModel": "HistGBR_PerCrop_L1",
-  "algorithm": "Per-Crop HistGradientBoostingRegressor (L1 Median + Conformal Q10/Q90 Intervals)",
-  "trainedAt": "2026-12-11T07:40:57.558560+00:00",
-  "trainingDurationSeconds": 211.47,
+  "modelVersion": "v6.1-percrop-histgbr-spatial",
+  "selectedModel": "HistGBR_PerCrop_L1_Spatial",
+  "algorithm": "Per-Crop HistGradientBoostingRegressor (L1 Median + Daily Microstructure + Cross-Market Spatial + Conformal Q10/Q90 + Directional Classifiers)",
+  "trainedAt": "2026-12-11T09:45:49.111643+00:00",
+  "trainingDurationSeconds": 638.43,
   "datasetProvenance": {
     "sourceName": "DHIVAKARNAIDUSUNKARI/mandi-india-daily-prices-2001-2026 (HuggingFace)",
     "originalProvider": "AGMARKNET / data.gov.in (Ministry of Agriculture & Farmers Welfare, Govt. of India)",
@@ -49,11 +49,11 @@
       "supported": true,
       "testMetrics": {
         "count": 6944,
-        "mae": 310.5,
-        "rmse": 570.83,
-        "r2": 0.7841,
-        "mape": 18.83,
-        "smape": 15.82
+        "mae": 268.92,
+        "rmse": 494.0,
+        "r2": 0.8383,
+        "mape": 17.15,
+        "smape": 13.94
       },
       "naiveTestMetrics": {
         "count": 6944,
@@ -63,7 +63,29 @@
         "mape": 19.76,
         "smape": 15.98
       },
-      "testIntervalCoveragePct": 79.42
+      "testIntervalCoveragePct": 80.52,
+      "directionalMetricsTest": {
+        "binaryRiseDefault050": {
+          "accuracy": 0.6754,
+          "precision": 0.6648,
+          "recall": 0.4898,
+          "f1": 0.564
+        },
+        "binaryRiseF1Tuned": {
+          "threshold": 0.32,
+          "accuracy": 0.6541,
+          "precision": 0.5773,
+          "recall": 0.7215,
+          "f1": 0.6414
+        },
+        "threeClassTrend": {
+          "accuracy": 0.5546,
+          "macroPrecision": 0.5373,
+          "macroRecall": 0.5393,
+          "macroF1": 0.5374,
+          "weightedF1": 0.556
+        }
+      }
     },
     "2": {
       "step": 2,
@@ -72,11 +94,11 @@
       "supported": true,
       "testMetrics": {
         "count": 6940,
-        "mae": 436.68,
-        "rmse": 761.67,
-        "r2": 0.6158,
-        "mape": 28.15,
-        "smape": 22.52
+        "mae": 406.58,
+        "rmse": 709.25,
+        "r2": 0.6669,
+        "mape": 26.98,
+        "smape": 20.85
       },
       "naiveTestMetrics": {
         "count": 6940,
@@ -86,7 +108,8 @@
         "mape": 31.61,
         "smape": 23.4
       },
-      "testIntervalCoveragePct": 78.69
+      "testIntervalCoveragePct": 79.16,
+      "directionalMetricsTest": {}
     },
     "3": {
       "step": 3,
@@ -95,11 +118,11 @@
       "supported": true,
       "testMetrics": {
         "count": 6934,
-        "mae": 518.4,
-        "rmse": 880.67,
-        "r2": 0.4866,
-        "mape": 32.35,
-        "smape": 27.13
+        "mae": 489.03,
+        "rmse": 846.35,
+        "r2": 0.5258,
+        "mape": 30.97,
+        "smape": 25.2
       },
       "naiveTestMetrics": {
         "count": 6934,
@@ -109,25 +132,26 @@
         "mape": 39.29,
         "smape": 28.86
       },
-      "testIntervalCoveragePct": 78.48
+      "testIntervalCoveragePct": 79.51,
+      "directionalMetricsTest": {}
     }
   },
   "overallMetrics": {
     "selectedModelTest": {
       "count": 6944,
-      "mae": 310.5,
-      "rmse": 570.83,
-      "r2": 0.7841,
-      "mape": 18.83,
-      "smape": 15.82
+      "mae": 268.92,
+      "rmse": 494.0,
+      "r2": 0.8383,
+      "mape": 17.15,
+      "smape": 13.94
     },
     "selectedModelVal": {
       "count": 6934,
-      "mae": 270.52,
-      "rmse": 642.37,
-      "r2": 0.6863,
-      "mape": 16.15,
-      "smape": 15.55
+      "mae": 247.36,
+      "rmse": 594.93,
+      "r2": 0.7309,
+      "mape": 14.8,
+      "smape": 14.18
     },
     "naiveBaselineTest": {
       "count": 6944,
@@ -145,7 +169,29 @@
       "mape": 16.87,
       "smape": 15.57
     },
-    "testInterval80CoveragePct": 79.42
+    "testInterval80CoveragePct": 80.52,
+    "directionalMetricsTest": {
+      "binaryRiseDefault050": {
+        "accuracy": 0.6754,
+        "precision": 0.6648,
+        "recall": 0.4898,
+        "f1": 0.564
+      },
+      "binaryRiseF1Tuned": {
+        "threshold": 0.32,
+        "accuracy": 0.6541,
+        "precision": 0.5773,
+        "recall": 0.7215,
+        "f1": 0.6414
+      },
+      "threeClassTrend": {
+        "accuracy": 0.5546,
+        "macroPrecision": 0.5373,
+        "macroRecall": 0.5393,
+        "macroF1": 0.5374,
+        "weightedF1": 0.556
+      }
+    }
   },
   "benchmarkComparison": [
     {
@@ -195,159 +241,159 @@
     {
       "model": "Ridge_LogRatio",
       "split": "val",
-      "train_seconds": 0.13,
+      "train_seconds": 0.1,
       "count": 6934,
-      "mae": 279.06,
-      "rmse": 605.83,
-      "r2": 0.721,
-      "mape": 16.35,
-      "smape": 16.03
+      "mae": 255.89,
+      "rmse": 560.33,
+      "r2": 0.7613,
+      "mape": 15.28,
+      "smape": 14.83
     },
     {
       "model": "Ridge_LogRatio",
       "split": "test",
-      "train_seconds": 0.13,
+      "train_seconds": 0.1,
       "count": 6944,
-      "mae": 329.11,
-      "rmse": 613.67,
-      "r2": 0.7505,
-      "mape": 19.64,
-      "smape": 16.51
+      "mae": 289.41,
+      "rmse": 521.85,
+      "r2": 0.8196,
+      "mape": 18.29,
+      "smape": 14.84
     },
     {
       "model": "RandomForest_LogRatio",
       "split": "val",
-      "train_seconds": 24.55,
+      "train_seconds": 5.21,
       "count": 6934,
-      "mae": 275.94,
-      "rmse": 622.54,
-      "r2": 0.7054,
-      "mape": 16.28,
-      "smape": 15.92
+      "mae": 253.68,
+      "rmse": 608.71,
+      "r2": 0.7183,
+      "mape": 15.2,
+      "smape": 14.53
     },
     {
       "model": "RandomForest_LogRatio",
       "split": "test",
-      "train_seconds": 24.55,
+      "train_seconds": 5.21,
       "count": 6944,
-      "mae": 317.77,
-      "rmse": 579.28,
-      "r2": 0.7777,
-      "mape": 18.85,
-      "smape": 16.03
+      "mae": 281.46,
+      "rmse": 514.69,
+      "r2": 0.8245,
+      "mape": 17.56,
+      "smape": 14.45
     },
     {
       "model": "GradientBoosting_LogRatio",
       "split": "val",
-      "train_seconds": 77.69,
+      "train_seconds": 18.91,
       "count": 6934,
-      "mae": 273.65,
-      "rmse": 614.27,
-      "r2": 0.7132,
-      "mape": 16.0,
-      "smape": 15.71
+      "mae": 248.32,
+      "rmse": 570.79,
+      "r2": 0.7523,
+      "mape": 14.97,
+      "smape": 14.38
     },
     {
       "model": "GradientBoosting_LogRatio",
       "split": "test",
-      "train_seconds": 77.69,
+      "train_seconds": 18.91,
       "count": 6944,
-      "mae": 315.84,
-      "rmse": 570.47,
-      "r2": 0.7844,
-      "mape": 18.87,
-      "smape": 15.97
+      "mae": 274.36,
+      "rmse": 496.4,
+      "r2": 0.8368,
+      "mape": 17.35,
+      "smape": 14.24
     },
     {
       "model": "HistGBR_Global_L2",
       "split": "val",
-      "train_seconds": 3.43,
+      "train_seconds": 5.52,
       "count": 6934,
-      "mae": 279.0,
-      "rmse": 629.26,
-      "r2": 0.699,
-      "mape": 16.33,
-      "smape": 16.05
+      "mae": 248.79,
+      "rmse": 573.39,
+      "r2": 0.7501,
+      "mape": 14.9,
+      "smape": 14.44
     },
     {
       "model": "HistGBR_Global_L2",
       "split": "test",
-      "train_seconds": 3.43,
+      "train_seconds": 5.52,
       "count": 6944,
-      "mae": 317.99,
-      "rmse": 573.83,
-      "r2": 0.7819,
-      "mape": 19.03,
-      "smape": 16.1
+      "mae": 273.38,
+      "rmse": 487.92,
+      "r2": 0.8423,
+      "mape": 17.38,
+      "smape": 14.2
     },
     {
       "model": "HistGBR_Global_L1",
       "split": "val",
-      "train_seconds": 4.5,
+      "train_seconds": 6.22,
       "count": 6934,
-      "mae": 268.31,
-      "rmse": 635.83,
-      "r2": 0.6927,
-      "mape": 16.1,
-      "smape": 15.38
+      "mae": 242.83,
+      "rmse": 582.54,
+      "r2": 0.742,
+      "mape": 14.62,
+      "smape": 13.99
     },
     {
       "model": "HistGBR_Global_L1",
       "split": "test",
-      "train_seconds": 4.5,
+      "train_seconds": 6.22,
       "count": 6944,
-      "mae": 312.79,
-      "rmse": 571.88,
-      "r2": 0.7833,
-      "mape": 19.1,
-      "smape": 15.86
+      "mae": 270.75,
+      "rmse": 495.8,
+      "r2": 0.8372,
+      "mape": 17.32,
+      "smape": 14.02
     },
     {
-      "model": "HistGBR_PerCrop_L1 (Selected)",
+      "model": "HistGBR_PerCrop_L1_Spatial (Selected)",
       "split": "val",
-      "train_seconds": 14.9,
+      "train_seconds": 309.36,
       "count": 6934,
-      "mae": 270.52,
-      "rmse": 642.37,
-      "r2": 0.6863,
-      "mape": 16.15,
-      "smape": 15.55
+      "mae": 247.36,
+      "rmse": 594.93,
+      "r2": 0.7309,
+      "mape": 14.8,
+      "smape": 14.18
     },
     {
-      "model": "HistGBR_PerCrop_L1 (Selected)",
+      "model": "HistGBR_PerCrop_L1_Spatial (Selected)",
       "split": "test",
-      "train_seconds": 14.9,
+      "train_seconds": 309.36,
       "count": 6944,
-      "mae": 310.5,
-      "rmse": 570.83,
-      "r2": 0.7841,
-      "mape": 18.83,
-      "smape": 15.82
+      "mae": 268.92,
+      "rmse": 494.0,
+      "r2": 0.8383,
+      "mape": 17.15,
+      "smape": 13.94
     }
   ],
   "cropMetrics": {
     "Onion": {
-      "trainSamples": 10270,
+      "trainSamples": 10118,
       "valSamples": 1968,
       "testSamples": 1929,
-      "conformalLogPad": 0.04954,
+      "conformalLogPad": 0.04496,
       "valIntervalCoveragePct": 80.08,
-      "testIntervalCoveragePct": 84.81,
+      "testIntervalCoveragePct": 84.86,
       "valMetrics": {
         "count": 1968,
-        "mae": 323.1,
-        "rmse": 651.01,
-        "r2": 0.7834,
-        "mape": 13.93,
-        "smape": 13.72
+        "mae": 303.18,
+        "rmse": 625.8,
+        "r2": 0.7998,
+        "mape": 12.99,
+        "smape": 12.63
       },
       "testMetrics": {
         "count": 1929,
-        "mae": 242.83,
-        "rmse": 473.56,
-        "r2": 0.8008,
-        "mape": 16.55,
-        "smape": 11.4
+        "mae": 225.91,
+        "rmse": 451.21,
+        "r2": 0.8191,
+        "mape": 16.28,
+        "smape": 10.73
       },
       "naiveBaselineVal": {
         "count": 1968,
@@ -365,30 +411,52 @@
         "mape": 16.86,
         "smape": 11.2
       },
+      "directionalMetricsTest": {
+        "binaryRiseDefault050": {
+          "accuracy": 0.6682,
+          "precision": 0.6152,
+          "recall": 0.4506,
+          "f1": 0.5202
+        },
+        "binaryRiseF1Tuned": {
+          "threshold": 0.34,
+          "accuracy": 0.634,
+          "precision": 0.5353,
+          "recall": 0.6299,
+          "f1": 0.5788
+        },
+        "threeClassTrend": {
+          "accuracy": 0.4946,
+          "macroPrecision": 0.4918,
+          "macroRecall": 0.4909,
+          "macroF1": 0.4898,
+          "weightedF1": 0.4973
+        }
+      },
       "beatsNaiveTestRmse": true
     },
     "Potato": {
-      "trainSamples": 8497,
+      "trainSamples": 8340,
       "valSamples": 1686,
       "testSamples": 1735,
-      "conformalLogPad": 0.03627,
+      "conformalLogPad": 0.03477,
       "valIntervalCoveragePct": 80.07,
-      "testIntervalCoveragePct": 81.33,
+      "testIntervalCoveragePct": 82.48,
       "valMetrics": {
         "count": 1686,
-        "mae": 193.41,
-        "rmse": 389.53,
-        "r2": 0.6372,
-        "mape": 11.85,
-        "smape": 11.33
+        "mae": 183.05,
+        "rmse": 379.63,
+        "r2": 0.6554,
+        "mape": 11.38,
+        "smape": 10.72
       },
       "testMetrics": {
         "count": 1735,
-        "mae": 182.59,
-        "rmse": 297.51,
-        "r2": 0.7483,
-        "mape": 15.31,
-        "smape": 9.8
+        "mae": 172.48,
+        "rmse": 285.85,
+        "r2": 0.7676,
+        "mape": 14.81,
+        "smape": 9.28
       },
       "naiveBaselineVal": {
         "count": 1686,
@@ -406,30 +474,52 @@
         "mape": 15.73,
         "smape": 9.95
       },
+      "directionalMetricsTest": {
+        "binaryRiseDefault050": {
+          "accuracy": 0.6686,
+          "precision": 0.646,
+          "recall": 0.4003,
+          "f1": 0.4943
+        },
+        "binaryRiseF1Tuned": {
+          "threshold": 0.32,
+          "accuracy": 0.6473,
+          "precision": 0.5493,
+          "recall": 0.7137,
+          "f1": 0.6208
+        },
+        "threeClassTrend": {
+          "accuracy": 0.5366,
+          "macroPrecision": 0.5388,
+          "macroRecall": 0.5387,
+          "macroF1": 0.5358,
+          "weightedF1": 0.5356
+        }
+      },
       "beatsNaiveTestRmse": true
     },
     "Tomato": {
-      "trainSamples": 13756,
+      "trainSamples": 13459,
       "valSamples": 3280,
       "testSamples": 3280,
-      "conformalLogPad": 0.0,
-      "valIntervalCoveragePct": 81.28,
-      "testIntervalCoveragePct": 75.24,
+      "conformalLogPad": 0.01422,
+      "valIntervalCoveragePct": 80.03,
+      "testIntervalCoveragePct": 76.92,
       "valMetrics": {
         "count": 3280,
-        "mae": 278.61,
-        "rmse": 734.88,
-        "r2": 0.5456,
-        "mape": 19.68,
-        "smape": 18.81
+        "mae": 246.92,
+        "rmse": 662.72,
+        "r2": 0.6304,
+        "mape": 17.65,
+        "smape": 16.89
       },
       "testMetrics": {
         "count": 3280,
-        "mae": 417.96,
-        "rmse": 714.94,
-        "r2": 0.7801,
-        "mape": 22.03,
-        "smape": 21.61
+        "mae": 345.23,
+        "rmse": 594.72,
+        "r2": 0.8479,
+        "mape": 18.9,
+        "smape": 18.3
       },
       "naiveBaselineVal": {
         "count": 3280,
@@ -447,6 +537,28 @@
         "mape": 23.6,
         "smape": 21.97
       },
+      "directionalMetricsTest": {
+        "binaryRiseDefault050": {
+          "accuracy": 0.6832,
+          "precision": 0.6951,
+          "recall": 0.5515,
+          "f1": 0.615
+        },
+        "binaryRiseF1Tuned": {
+          "threshold": 0.32,
+          "accuracy": 0.6723,
+          "precision": 0.6155,
+          "recall": 0.7615,
+          "f1": 0.6807
+        },
+        "threeClassTrend": {
+          "accuracy": 0.5994,
+          "macroPrecision": 0.5204,
+          "macroRecall": 0.5143,
+          "macroF1": 0.5151,
+          "weightedF1": 0.5942
+        }
+      },
       "beatsNaiveTestRmse": true
     }
   },
@@ -454,50 +566,50 @@
     {
       "gap_bucket": "1-7 days",
       "test_count": 6543,
-      "model_mae": 299.3,
+      "model_mae": 256.46,
       "naive_mae": 299.31,
-      "model_rmse": 553.21,
+      "model_rmse": 473.86,
       "naive_rmse": 575.02,
-      "model_r2": 0.8029,
+      "model_r2": 0.8554,
       "naive_r2": 0.7871,
-      "model_smape": 15.23,
-      "interval_80_coverage_pct": 80.47
+      "model_smape": 13.29,
+      "interval_80_coverage_pct": 81.6
     },
     {
       "gap_bucket": "8-14 days",
       "test_count": 229,
-      "model_mae": 421.46,
+      "model_mae": 418.57,
       "naive_mae": 454.95,
-      "model_rmse": 654.04,
+      "model_rmse": 641.82,
       "naive_rmse": 736.43,
-      "model_r2": 0.3588,
+      "model_r2": 0.3826,
       "naive_r2": 0.1872,
-      "model_smape": 21.45,
+      "model_smape": 21.05,
       "interval_80_coverage_pct": 65.07
     },
     {
       "gap_bucket": "15-21 days",
       "test_count": 61,
-      "model_mae": 661.5,
+      "model_mae": 567.28,
       "naive_mae": 717.72,
-      "model_rmse": 1222.32,
+      "model_rmse": 1053.92,
       "naive_rmse": 1359.08,
-      "model_r2": -0.0919,
+      "model_r2": 0.1882,
       "naive_r2": -0.35,
-      "model_smape": 31.37,
-      "interval_80_coverage_pct": 62.3
+      "model_smape": 28.83,
+      "interval_80_coverage_pct": 63.93
     },
     {
       "gap_bucket": ">21 days",
       "test_count": 111,
-      "model_mae": 548.56,
+      "model_mae": 530.68,
       "naive_mae": 591.47,
-      "model_rmse": 800.64,
+      "model_rmse": 755.19,
       "naive_rmse": 877.25,
-      "model_r2": 0.1416,
+      "model_r2": 0.2363,
       "naive_r2": -0.0306,
-      "model_smape": 30.54,
-      "interval_80_coverage_pct": 56.76
+      "model_smape": 29.71,
+      "interval_80_coverage_pct": 57.66
     }
   ],
   "supportedMarkets": [
@@ -513,9 +625,9 @@
       "meanTargetGapDays": 7.48,
       "pctWeeklyConsecutive7d": 97.66,
       "readinessTier": "HIGH",
-      "testMae": 252.28,
-      "testRmse": 405.38,
-      "testSmape": 13.33
+      "testMae": 251.07,
+      "testRmse": 397.54,
+      "testSmape": 13.04
     },
     {
       "crop": "Onion",
@@ -529,9 +641,9 @@
       "meanTargetGapDays": 7.94,
       "pctWeeklyConsecutive7d": 95.62,
       "readinessTier": "HIGH",
-      "testMae": 268.58,
-      "testRmse": 406.72,
-      "testSmape": 11.83
+      "testMae": 216.99,
+      "testRmse": 346.71,
+      "testSmape": 9.79
     },
     {
       "crop": "Onion",
@@ -545,9 +657,9 @@
       "meanTargetGapDays": 7.59,
       "pctWeeklyConsecutive7d": 94.66,
       "readinessTier": "HIGH",
-      "testMae": 266.33,
-      "testRmse": 468.43,
-      "testSmape": 9.61
+      "testMae": 238.63,
+      "testRmse": 418.05,
+      "testSmape": 8.81
     },
     {
       "crop": "Onion",
@@ -561,9 +673,9 @@
       "meanTargetGapDays": 8.47,
       "pctWeeklyConsecutive7d": 91.87,
       "readinessTier": "HIGH",
-      "testMae": 184.16,
-      "testRmse": 320.35,
-      "testSmape": 7.19
+      "testMae": 163.07,
+      "testRmse": 265.5,
+      "testSmape": 6.52
     },
     {
       "crop": "Onion",
@@ -577,9 +689,9 @@
       "meanTargetGapDays": 7.83,
       "pctWeeklyConsecutive7d": 96.01,
       "readinessTier": "HIGH",
-      "testMae": 116.76,
-      "testRmse": 196.7,
-      "testSmape": 6.46
+      "testMae": 105.82,
+      "testRmse": 176.13,
+      "testSmape": 6.04
     },
     {
       "crop": "Onion",
@@ -593,9 +705,9 @@
       "meanTargetGapDays": 8.16,
       "pctWeeklyConsecutive7d": 92.93,
       "readinessTier": "HIGH",
-      "testMae": 323.1,
-      "testRmse": 475.92,
-      "testSmape": 19.23
+      "testMae": 307.07,
+      "testRmse": 452.71,
+      "testSmape": 18.31
     },
     {
       "crop": "Onion",
@@ -609,9 +721,9 @@
       "meanTargetGapDays": 8.73,
       "pctWeeklyConsecutive7d": 94.02,
       "readinessTier": "HIGH",
-      "testMae": 173.16,
-      "testRmse": 319.31,
-      "testSmape": 11.75
+      "testMae": 171.46,
+      "testRmse": 312.92,
+      "testSmape": 11.36
     },
     {
       "crop": "Onion",
@@ -625,9 +737,9 @@
       "meanTargetGapDays": 7.62,
       "pctWeeklyConsecutive7d": 96.47,
       "readinessTier": "HIGH",
-      "testMae": 136.4,
-      "testRmse": 224.55,
-      "testSmape": 10.32
+      "testMae": 129.4,
+      "testRmse": 213.0,
+      "testSmape": 9.99
     },
     {
       "crop": "Onion",
@@ -641,9 +753,9 @@
       "meanTargetGapDays": 9.54,
       "pctWeeklyConsecutive7d": 89.26,
       "readinessTier": "MODERATE",
-      "testMae": 261.09,
-      "testRmse": 325.41,
-      "testSmape": 13.07
+      "testMae": 240.8,
+      "testRmse": 322.35,
+      "testSmape": 11.91
     },
     {
       "crop": "Onion",
@@ -657,9 +769,9 @@
       "meanTargetGapDays": 7.95,
       "pctWeeklyConsecutive7d": 94.85,
       "readinessTier": "HIGH",
-      "testMae": 332.25,
-      "testRmse": 493.27,
-      "testSmape": 15.81
+      "testMae": 320.28,
+      "testRmse": 471.72,
+      "testSmape": 15.23
     },
     {
       "crop": "Onion",
@@ -673,9 +785,9 @@
       "meanTargetGapDays": 8.58,
       "pctWeeklyConsecutive7d": 94.67,
       "readinessTier": "HIGH",
-      "testMae": 211.01,
-      "testRmse": 393.42,
-      "testSmape": 14.16
+      "testMae": 187.26,
+      "testRmse": 378.09,
+      "testSmape": 13.37
     },
     {
       "crop": "Onion",
@@ -689,9 +801,9 @@
       "meanTargetGapDays": 11.69,
       "pctWeeklyConsecutive7d": 86.27,
       "readinessTier": "MODERATE",
-      "testMae": 233.43,
-      "testRmse": 440.05,
-      "testSmape": 9.73
+      "testMae": 216.9,
+      "testRmse": 399.65,
+      "testSmape": 9.4
     },
     {
       "crop": "Onion",
@@ -705,9 +817,9 @@
       "meanTargetGapDays": 9.46,
       "pctWeeklyConsecutive7d": 84.09,
       "readinessTier": "MODERATE",
-      "testMae": 394.67,
-      "testRmse": 1201.56,
-      "testSmape": 13.22
+      "testMae": 392.48,
+      "testRmse": 1205.44,
+      "testSmape": 12.96
     },
     {
       "crop": "Onion",
@@ -721,9 +833,9 @@
       "meanTargetGapDays": 8.08,
       "pctWeeklyConsecutive7d": 92.02,
       "readinessTier": "HIGH",
-      "testMae": 299.2,
-      "testRmse": 523.39,
-      "testSmape": 10.31
+      "testMae": 285.46,
+      "testRmse": 506.1,
+      "testSmape": 9.7
     },
     {
       "crop": "Potato",
@@ -737,9 +849,9 @@
       "meanTargetGapDays": 7.27,
       "pctWeeklyConsecutive7d": 97.74,
       "readinessTier": "HIGH",
-      "testMae": 193.91,
-      "testRmse": 310.35,
-      "testSmape": 9.09
+      "testMae": 178.68,
+      "testRmse": 281.53,
+      "testSmape": 8.41
     },
     {
       "crop": "Potato",
@@ -753,9 +865,9 @@
       "meanTargetGapDays": 10.0,
       "pctWeeklyConsecutive7d": 88.2,
       "readinessTier": "MODERATE",
-      "testMae": 232.73,
-      "testRmse": 322.94,
-      "testSmape": 13.22
+      "testMae": 214.62,
+      "testRmse": 304.05,
+      "testSmape": 12.16
     },
     {
       "crop": "Potato",
@@ -769,9 +881,9 @@
       "meanTargetGapDays": 7.42,
       "pctWeeklyConsecutive7d": 97.17,
       "readinessTier": "HIGH",
-      "testMae": 141.78,
-      "testRmse": 192.13,
-      "testSmape": 6.91
+      "testMae": 118.51,
+      "testRmse": 163.69,
+      "testSmape": 5.84
     },
     {
       "crop": "Potato",
@@ -785,9 +897,9 @@
       "meanTargetGapDays": 7.47,
       "pctWeeklyConsecutive7d": 95.1,
       "readinessTier": "HIGH",
-      "testMae": 189.1,
-      "testRmse": 272.4,
-      "testSmape": 9.94
+      "testMae": 177.01,
+      "testRmse": 260.5,
+      "testSmape": 9.35
     },
     {
       "crop": "Potato",
@@ -801,9 +913,9 @@
       "meanTargetGapDays": 8.08,
       "pctWeeklyConsecutive7d": 93.17,
       "readinessTier": "HIGH",
-      "testMae": 80.37,
-      "testRmse": 118.44,
-      "testSmape": 3.73
+      "testMae": 73.93,
+      "testRmse": 113.78,
+      "testSmape": 3.41
     },
     {
       "crop": "Potato",
@@ -817,9 +929,9 @@
       "meanTargetGapDays": 7.89,
       "pctWeeklyConsecutive7d": 94.0,
       "readinessTier": "HIGH",
-      "testMae": 246.36,
-      "testRmse": 342.21,
-      "testSmape": 17.09
+      "testMae": 243.51,
+      "testRmse": 333.44,
+      "testSmape": 16.71
     },
     {
       "crop": "Potato",
@@ -833,9 +945,9 @@
       "meanTargetGapDays": 8.83,
       "pctWeeklyConsecutive7d": 93.35,
       "readinessTier": "HIGH",
-      "testMae": 75.72,
-      "testRmse": 119.73,
-      "testSmape": 4.94
+      "testMae": 78.31,
+      "testRmse": 117.47,
+      "testSmape": 5.1
     },
     {
       "crop": "Potato",
@@ -849,9 +961,9 @@
       "meanTargetGapDays": 7.3,
       "pctWeeklyConsecutive7d": 97.63,
       "readinessTier": "HIGH",
-      "testMae": 126.81,
-      "testRmse": 176.08,
-      "testSmape": 7.11
+      "testMae": 120.95,
+      "testRmse": 168.92,
+      "testSmape": 6.8
     },
     {
       "crop": "Potato",
@@ -865,9 +977,9 @@
       "meanTargetGapDays": 8.56,
       "pctWeeklyConsecutive7d": 91.91,
       "readinessTier": "HIGH",
-      "testMae": 203.01,
-      "testRmse": 270.58,
-      "testSmape": 10.94
+      "testMae": 197.7,
+      "testRmse": 264.35,
+      "testSmape": 10.62
     },
     {
       "crop": "Potato",
@@ -881,9 +993,9 @@
       "meanTargetGapDays": 11.01,
       "pctWeeklyConsecutive7d": 82.6,
       "readinessTier": "MODERATE",
-      "testMae": 322.77,
-      "testRmse": 500.71,
-      "testSmape": 15.04
+      "testMae": 322.93,
+      "testRmse": 502.75,
+      "testSmape": 14.86
     },
     {
       "crop": "Potato",
@@ -897,9 +1009,9 @@
       "meanTargetGapDays": 8.24,
       "pctWeeklyConsecutive7d": 91.7,
       "readinessTier": "HIGH",
-      "testMae": 290.14,
-      "testRmse": 419.43,
-      "testSmape": 15.43
+      "testMae": 275.29,
+      "testRmse": 400.8,
+      "testSmape": 14.7
     },
     {
       "crop": "Potato",
@@ -913,9 +1025,9 @@
       "meanTargetGapDays": 13.2,
       "pctWeeklyConsecutive7d": 90.47,
       "readinessTier": "MODERATE",
-      "testMae": 133.62,
-      "testRmse": 370.29,
-      "testSmape": 6.34
+      "testMae": 126.83,
+      "testRmse": 365.32,
+      "testSmape": 6.13
     },
     {
       "crop": "Tomato",
@@ -929,9 +1041,9 @@
       "meanTargetGapDays": 8.76,
       "pctWeeklyConsecutive7d": 97.6,
       "readinessTier": "MODERATE",
-      "testMae": 261.23,
-      "testRmse": 510.3,
-      "testSmape": 21.24
+      "testMae": 252.41,
+      "testRmse": 459.45,
+      "testSmape": 21.06
     },
     {
       "crop": "Tomato",
@@ -945,9 +1057,9 @@
       "meanTargetGapDays": 13.16,
       "pctWeeklyConsecutive7d": 96.15,
       "readinessTier": "MODERATE",
-      "testMae": 415.17,
-      "testRmse": 710.21,
-      "testSmape": 22.77
+      "testMae": 328.48,
+      "testRmse": 558.85,
+      "testSmape": 19.14
     },
     {
       "crop": "Tomato",
@@ -961,9 +1073,9 @@
       "meanTargetGapDays": 7.34,
       "pctWeeklyConsecutive7d": 97.52,
       "readinessTier": "HIGH",
-      "testMae": 561.91,
-      "testRmse": 909.27,
-      "testSmape": 22.32
+      "testMae": 459.13,
+      "testRmse": 740.69,
+      "testSmape": 18.42
     },
     {
       "crop": "Tomato",
@@ -977,9 +1089,9 @@
       "meanTargetGapDays": 12.07,
       "pctWeeklyConsecutive7d": 86.27,
       "readinessTier": "MODERATE",
-      "testMae": 309.61,
-      "testRmse": 490.68,
-      "testSmape": 21.59
+      "testMae": 250.9,
+      "testRmse": 390.02,
+      "testSmape": 18.03
     },
     {
       "crop": "Tomato",
@@ -993,9 +1105,9 @@
       "meanTargetGapDays": 8.46,
       "pctWeeklyConsecutive7d": 95.75,
       "readinessTier": "HIGH",
-      "testMae": 556.71,
-      "testRmse": 990.96,
-      "testSmape": 24.16
+      "testMae": 457.41,
+      "testRmse": 873.15,
+      "testSmape": 20.41
     },
     {
       "crop": "Tomato",
@@ -1009,9 +1121,9 @@
       "meanTargetGapDays": 7.65,
       "pctWeeklyConsecutive7d": 95.07,
       "readinessTier": "HIGH",
-      "testMae": 385.48,
-      "testRmse": 662.41,
-      "testSmape": 20.18
+      "testMae": 312.09,
+      "testRmse": 533.87,
+      "testSmape": 17.29
     },
     {
       "crop": "Tomato",
@@ -1025,9 +1137,9 @@
       "meanTargetGapDays": 7.58,
       "pctWeeklyConsecutive7d": 96.72,
       "readinessTier": "HIGH",
-      "testMae": 388.59,
-      "testRmse": 637.43,
-      "testSmape": 16.33
+      "testMae": 278.6,
+      "testRmse": 438.12,
+      "testSmape": 11.7
     },
     {
       "crop": "Tomato",
@@ -1041,9 +1153,9 @@
       "meanTargetGapDays": 8.07,
       "pctWeeklyConsecutive7d": 95.94,
       "readinessTier": "HIGH",
-      "testMae": 265.55,
-      "testRmse": 445.18,
-      "testSmape": 18.46
+      "testMae": 239.37,
+      "testRmse": 402.27,
+      "testSmape": 16.12
     },
     {
       "crop": "Tomato",
@@ -1057,9 +1169,9 @@
       "meanTargetGapDays": 7.42,
       "pctWeeklyConsecutive7d": 97.16,
       "readinessTier": "HIGH",
-      "testMae": 365.82,
-      "testRmse": 613.47,
-      "testSmape": 22.15
+      "testMae": 282.8,
+      "testRmse": 476.58,
+      "testSmape": 17.97
     },
     {
       "crop": "Tomato",
@@ -1073,9 +1185,9 @@
       "meanTargetGapDays": 8.06,
       "pctWeeklyConsecutive7d": 93.99,
       "readinessTier": "HIGH",
-      "testMae": 451.47,
-      "testRmse": 700.83,
-      "testSmape": 22.17
+      "testMae": 369.0,
+      "testRmse": 591.26,
+      "testSmape": 18.38
     },
     {
       "crop": "Tomato",
@@ -1089,9 +1201,9 @@
       "meanTargetGapDays": 11.3,
       "pctWeeklyConsecutive7d": 93.74,
       "readinessTier": "MODERATE",
-      "testMae": 490.11,
-      "testRmse": 840.28,
-      "testSmape": 22.95
+      "testMae": 392.03,
+      "testRmse": 676.8,
+      "testSmape": 18.81
     },
     {
       "crop": "Tomato",
@@ -1105,9 +1217,9 @@
       "meanTargetGapDays": 9.71,
       "pctWeeklyConsecutive7d": 90.82,
       "readinessTier": "MODERATE",
-      "testMae": 688.31,
-      "testRmse": 1077.03,
-      "testSmape": 28.9
+      "testMae": 596.3,
+      "testRmse": 925.85,
+      "testSmape": 25.09
     },
     {
       "crop": "Tomato",
@@ -1121,9 +1233,9 @@
       "meanTargetGapDays": 8.89,
       "pctWeeklyConsecutive7d": 93.68,
       "readinessTier": "HIGH",
-      "testMae": 530.28,
-      "testRmse": 1121.55,
-      "testSmape": 22.98
+      "testMae": 401.12,
+      "testRmse": 936.21,
+      "testSmape": 18.34
     },
     {
       "crop": "Tomato",
@@ -1137,9 +1249,9 @@
       "meanTargetGapDays": 11.56,
       "pctWeeklyConsecutive7d": 87.14,
       "readinessTier": "MODERATE",
-      "testMae": 559.41,
-      "testRmse": 803.73,
-      "testSmape": 26.81
+      "testMae": 484.26,
+      "testRmse": 725.53,
+      "testSmape": 22.82
     },
     {
       "crop": "Tomato",
@@ -1153,9 +1265,9 @@
       "meanTargetGapDays": 10.25,
       "pctWeeklyConsecutive7d": 90.01,
       "readinessTier": "MODERATE",
-      "testMae": 560.92,
-      "testRmse": 843.3,
-      "testSmape": 23.6
+      "testMae": 456.19,
+      "testRmse": 689.75,
+      "testSmape": 19.4
     },
     {
       "crop": "Tomato",
@@ -1169,9 +1281,9 @@
       "meanTargetGapDays": 7.98,
       "pctWeeklyConsecutive7d": 96.55,
       "readinessTier": "HIGH",
-      "testMae": 271.48,
-      "testRmse": 488.64,
-      "testSmape": 16.81
+      "testMae": 246.93,
+      "testRmse": 424.35,
+      "testSmape": 15.52
     },
     {
       "crop": "Tomato",
@@ -1185,9 +1297,9 @@
       "meanTargetGapDays": 11.31,
       "pctWeeklyConsecutive7d": 80.7,
       "readinessTier": "MODERATE",
-      "testMae": 432.29,
-      "testRmse": 539.99,
-      "testSmape": 37.82
+      "testMae": 412.24,
+      "testRmse": 539.05,
+      "testSmape": 34.52
     },
     {
       "crop": "Tomato",
@@ -1201,9 +1313,9 @@
       "meanTargetGapDays": 7.6,
       "pctWeeklyConsecutive7d": 96.32,
       "readinessTier": "MODERATE",
-      "testMae": 223.83,
-      "testRmse": 371.42,
-      "testSmape": 16.63
+      "testMae": 192.05,
+      "testRmse": 326.9,
+      "testSmape": 14.55
     },
     {
       "crop": "Tomato",
@@ -1217,9 +1329,9 @@
       "meanTargetGapDays": 7.29,
       "pctWeeklyConsecutive7d": 97.73,
       "readinessTier": "HIGH",
-      "testMae": 448.13,
-      "testRmse": 663.06,
-      "testSmape": 22.32
+      "testMae": 355.65,
+      "testRmse": 535.85,
+      "testSmape": 18.11
     },
     {
       "crop": "Tomato",
@@ -1233,9 +1345,9 @@
       "meanTargetGapDays": 14.14,
       "pctWeeklyConsecutive7d": 90.6,
       "readinessTier": "MODERATE",
-      "testMae": 735.33,
-      "testRmse": 1355.82,
-      "testSmape": 29.44
+      "testMae": 599.59,
+      "testRmse": 1154.56,
+      "testSmape": 25.69
     },
     {
       "crop": "Tomato",
@@ -1249,9 +1361,9 @@
       "meanTargetGapDays": 7.98,
       "pctWeeklyConsecutive7d": 96.35,
       "readinessTier": "HIGH",
-      "testMae": 509.23,
-      "testRmse": 770.4,
-      "testSmape": 22.44
+      "testMae": 401.84,
+      "testRmse": 625.74,
+      "testSmape": 17.37
     },
     {
       "crop": "Tomato",
@@ -1265,9 +1377,9 @@
       "meanTargetGapDays": 9.9,
       "pctWeeklyConsecutive7d": 96.53,
       "readinessTier": "MODERATE",
-      "testMae": 334.38,
-      "testRmse": 563.48,
-      "testSmape": 19.51
+      "testMae": 283.61,
+      "testRmse": 472.0,
+      "testSmape": 17.09
     },
     {
       "crop": "Tomato",
@@ -1281,9 +1393,9 @@
       "meanTargetGapDays": 9.61,
       "pctWeeklyConsecutive7d": 92.56,
       "readinessTier": "MODERATE",
-      "testMae": 412.95,
-      "testRmse": 662.86,
-      "testSmape": 23.92
+      "testMae": 387.59,
+      "testRmse": 624.79,
+      "testSmape": 22.09
     }
   ]
 }

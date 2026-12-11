@@ -721,10 +721,12 @@ Python FastAPI Microservice (/api/v1/price-prediction/*)
 - **Train Split**: Earliest 70% (`target_date <= 2019-01-14`, `32,523` rows)
 - **Validation Split**: Next 15% (`Week_Start > 2019-01-14` & `target_date <= 2022-03-21`, `6,934` rows)
 - **Held-Out Test Split**: Latest 15% (`Week_Start > 2022-03-21`, `6,944` rows)
-- **Selected Model**: `HistGBR_PerCrop_L1` (`HistGradientBoostingRegressor(loss='absolute_error')` on log-ratio `log(target_price / current_price)` + Conformal Q10/Q90 quantile intervals):
-  - **Overall Test (Next Market Week)**: MAE **₹310.50**, RMSE **₹570.83**, R² **0.7841**, MAPE **18.83%**, SMAPE **15.82%** (beats `Naive_LastObs` MAE ₹312.79 / RMSE ₹598.30 / R² 0.7629 / MAPE 19.76% / SMAPE 15.98%).
-  - **Empirical 80% Conformal Interval Test Coverage**: **79.42%** overall (`80.47%` on `1–7 day` transitions).
-  - **Multi-Step Horizons**: Step 2 (`~14d`) Test RMSE **₹761.67** vs Naive `₹848.64`; Step 3 (`~21d`) Test RMSE **₹880.67** vs Naive `₹1050.29`. Arbitrary horizons outside validated `(7, 14, 21)` return HTTP `422`.
+- **Selected Model**: `HistGBR_PerCrop_L1_Spatial` (`HistGradientBoostingRegressor(loss='absolute_error')` on log-ratio `log(target_price / current_price)` + intra-week daily closing prices/slopes + statewide cross-market spatial ratios + Conformal Q10/Q90 quantile intervals + calibrated directional classifiers):
+  - **Overall Test (Next Market Week)**: MAE **₹268.92**, RMSE **₹494.00**, R² **0.8383**, MAPE **17.15%**, SMAPE **13.94%** (beats `Naive_LastObs` MAE ₹312.79 / RMSE ₹598.30 / R² 0.7629 / MAPE 19.76% / SMAPE 15.98%).
+  - **1–7 Day Consecutive Transitions (`n=6,543`)**: MAE **₹256.46**, RMSE **₹473.86**, R² **0.8554**, SMAPE **13.29%**, 80% interval coverage **81.60%**.
+  - **Empirical 80% Conformal Interval Test Coverage**: **80.52%** overall.
+  - **Directional Classification (Held-Out Test)**: Binary rise (`0.50` threshold) Accuracy **67.54%**, Precision **66.48%**; Validation-tuned F1 **0.6414** (Recall **72.15%**); 3-Class Trend Accuracy **55.46%**, Weighted F1 **0.5560**.
+  - **Multi-Step Horizons**: Step 2 (`~14d`) Test RMSE **₹709.25** vs Naive `₹848.64` (R² **0.6669**); Step 3 (`~21d`) Test RMSE **₹846.35** vs Naive `₹1050.29` (R² **0.5258**). Arbitrary horizons outside validated `(7, 14, 21)` return HTTP `422`.
 
 #### K. Crop Price Prediction APIs (`/api/price-prediction`)
 | Method | Endpoint | Access | Description |

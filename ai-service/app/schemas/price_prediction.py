@@ -56,6 +56,7 @@ class PredictPriceResponse(BaseModel):
     modelVersion: str
     algorithm: str
     advisoryNotice: str
+    directionConfidence: dict[str, Any] = Field(default_factory=dict)
     supportingStats: dict[str, Any] = Field(default_factory=dict)
     recentHistory: list[HistoryPoint] = Field(default_factory=list)
 

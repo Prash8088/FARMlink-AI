@@ -30,22 +30,35 @@ def test_validation_reports_exist_and_zero_failures():
 
 def test_causal_features_have_no_future_leakage():
     weekly = pd.read_parquet(DATA_PROCESSED_DIR / "weekly_market_prices.parquet")
+    cleaned = pd.read_parquet(DATA_PROCESSED_DIR / "cleaned_market_prices.parquet")
     sample = (
         weekly[(weekly["Commodity"] == "Tomato") & (weekly["Market"] == "Kolar")]
         .sort_values("Week_Start")
         .head(30)
         .copy()
     )
-    baseline = build_causal_market_frame(sample)
+    sample_daily = cleaned[
+        (cleaned["Commodity"] == "Tomato")
+        & (cleaned["Market"] == "Kolar")
+        & (pd.to_datetime(cleaned["Arrival_Date"]) <= sample["Week_Start"].max() + pd.Timedelta(days=6))
+    ].copy()
+
+    baseline = build_feature_dataframe(sample, cleaned_daily_df=sample_daily)
 
     mutated = sample.copy()
     # Mutate final 5 rows drastically; rows 0..24 MUST remain identical bit-for-bit
     mutated.iloc[-5:, mutated.columns.get_loc("Weekly_Modal_Price")] = 99999.0
-    after_mut = build_causal_market_frame(mutated)
+    cutoff_week25 = pd.to_datetime(sample.iloc[24]["Week_Start"]) + pd.Timedelta(days=6)
+    mut_daily = sample_daily.copy()
+    future_mask = pd.to_datetime(mut_daily["Arrival_Date"]) > cutoff_week25
+    mut_daily.loc[future_mask, "Modal_Price"] = 99999.0
+
+    after_mut = build_feature_dataframe(mutated, cleaned_daily_df=mut_daily)
 
     cols = [
         "current_price", "lag_1", "rolling_mean_4_curr", "rolling_mean_8_curr",
         "expanding_market_median", "seasonal_month_prior_mean", "seasonal_lag_52",
+        "week_close_price", "intra_week_slope_pct", "ratio_to_state_median",
     ]
     pd.testing.assert_frame_equal(
         baseline.iloc[:25][cols].reset_index(drop=True),
@@ -118,6 +131,8 @@ def test_fastapi_price_prediction_endpoints():
     assert p_body["reliabilityCategory"] in ("High", "Moderate", "Low")
     assert p_body["priceUnitConfirmedInDatasetSchema"] is False
     assert "not a live mandi feed" in p_body["dataFreshnessWarning"].lower()
+    assert "riseProbabilityPct" in p_body["directionConfidence"]
+    assert "weekClosePrice" in p_body["supportingStats"]
 
     # Predict (Valid Onion by district fallback)
     p_onion = client.post(

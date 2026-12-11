@@ -1,7 +1,8 @@
 """
-FARMlink AI V6.0 - Leakage-Free Crop Price Prediction Training & Evaluation Pipeline
-Trains and benchmarks baseline + ML regression models on actual Karnataka AGMARKNET
-Parquet data using strict chronological non-overlapping splits.
+FARMlink AI V6.1 - Leakage-Free Crop Price Prediction Training & Evaluation Pipeline
+Trains and benchmarks baseline + ML regression & directional trend models on actual
+Karnataka AGMARKNET Parquet data (daily microstructure + weekly lags + cross-market
+spatial features) using strict chronological non-overlapping splits.
 """
 
 from __future__ import annotations
@@ -9,7 +10,6 @@ from __future__ import annotations
 import json
 import time
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
 
 import joblib
@@ -18,11 +18,20 @@ import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import (
     GradientBoostingRegressor,
+    HistGradientBoostingClassifier,
     HistGradientBoostingRegressor,
     RandomForestRegressor,
 )
 from sklearn.linear_model import Ridge
-from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
+from sklearn.metrics import (
+    accuracy_score,
+    f1_score,
+    mean_absolute_error,
+    precision_score,
+    r2_score,
+    recall_score,
+    root_mean_squared_error,
+)
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
 
@@ -39,7 +48,7 @@ from app.services.price_features import (
 )
 
 SUPPORTED_CROPS = ["Onion", "Potato", "Tomato"]
-MODEL_VERSION = "v6.0-percrop-histgbr-q"
+MODEL_VERSION = "v6.1-percrop-histgbr-spatial"
 
 
 def compute_smape(y_true: np.ndarray, y_pred: np.ndarray) -> float:
@@ -76,6 +85,48 @@ def compute_metrics(y_true: Any, y_pred: Any) -> dict[str, Any]:
     }
 
 
+def compute_directional_metrics(
+    y_true_price: Any,
+    curr_price: Any,
+    bin_probs: Any,
+    bin_threshold: float,
+    trend_preds_3cls: Any,
+) -> dict[str, Any]:
+    y_t = np.asarray(y_true_price, dtype=float)
+    c_p = np.asarray(curr_price, dtype=float)
+    probs = np.asarray(bin_probs, dtype=float)
+    p3 = np.asarray(trend_preds_3cls, dtype=int)
+
+    true_pct = (y_t - c_p) / np.where(c_p == 0, 1.0, c_p)
+    y_bin = (true_pct > 0).astype(int)
+    pred_bin_tuned = (probs >= bin_threshold).astype(int)
+    pred_bin_default = (probs >= 0.50).astype(int)
+    y_3cls = np.where(true_pct >= 0.02, 1, np.where(true_pct <= -0.02, -1, 0))
+
+    return {
+        "binaryRiseDefault050": {
+            "accuracy": round(float(accuracy_score(y_bin, pred_bin_default)), 4),
+            "precision": round(float(precision_score(y_bin, pred_bin_default, zero_division=0)), 4),
+            "recall": round(float(recall_score(y_bin, pred_bin_default, zero_division=0)), 4),
+            "f1": round(float(f1_score(y_bin, pred_bin_default, zero_division=0)), 4),
+        },
+        "binaryRiseF1Tuned": {
+            "threshold": round(float(bin_threshold), 3),
+            "accuracy": round(float(accuracy_score(y_bin, pred_bin_tuned)), 4),
+            "precision": round(float(precision_score(y_bin, pred_bin_tuned, zero_division=0)), 4),
+            "recall": round(float(recall_score(y_bin, pred_bin_tuned, zero_division=0)), 4),
+            "f1": round(float(f1_score(y_bin, pred_bin_tuned, zero_division=0)), 4),
+        },
+        "threeClassTrend": {
+            "accuracy": round(float(accuracy_score(y_3cls, p3)), 4),
+            "macroPrecision": round(float(precision_score(y_3cls, p3, average="macro", zero_division=0)), 4),
+            "macroRecall": round(float(recall_score(y_3cls, p3, average="macro", zero_division=0)), 4),
+            "macroF1": round(float(f1_score(y_3cls, p3, average="macro", zero_division=0)), 4),
+            "weightedF1": round(float(f1_score(y_3cls, p3, average="weighted", zero_division=0)), 4),
+        },
+    }
+
+
 def classify_gap_bucket(days: int) -> str:
     if days <= 7:
         return "1-7 days"
@@ -86,11 +137,12 @@ def classify_gap_bucket(days: int) -> str:
     return ">21 days"
 
 
-def strict_chronological_split(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.Timestamp, pd.Timestamp]:
+def strict_chronological_split(
+    df: pd.DataFrame,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.Timestamp, pd.Timestamp]:
     """
     Create strict non-overlapping chronological splits (earliest 70% train, next 15% val, latest 15% test).
-    Boundary exclusion guarantees target_date in train never overlaps Week_Start in val,
-    and target_date in val never overlaps Week_Start in test.
+    Boundary exclusion guarantees zero target_date overlap across splits.
     """
     q70 = df["Week_Start"].quantile(0.70)
     q85 = df["Week_Start"].quantile(0.85)
@@ -114,11 +166,11 @@ def _build_crop_preprocessor() -> tuple[ColumnTransformer, list[str], list[int]]
     return pre, cols, cat_indices
 
 
-def _build_multi_step_frame(weekly_df: pd.DataFrame, step: int) -> pd.DataFrame:
-    """
-    Construct step-h supervised targets directly from weekly_market_prices.parquet
-    using strictly causal origin features.
-    """
+def _build_multi_step_frame(
+    weekly_df: pd.DataFrame,
+    step: int,
+    cleaned_df: pd.DataFrame | None = None,
+) -> pd.DataFrame:
     groups = []
     for (_, _), grp in weekly_df.groupby(["Commodity", "Market"], sort=False):
         grp = grp.sort_values("Week_Start").reset_index(drop=True).copy()
@@ -130,8 +182,7 @@ def _build_multi_step_frame(weekly_df: pd.DataFrame, step: int) -> pd.DataFrame:
         groups.append(grp)
 
     raw_step = pd.concat(groups, ignore_index=True)
-    featured = build_feature_dataframe(raw_step)
-    # Require minimum lag_8 history
+    featured = build_feature_dataframe(raw_step, cleaned_daily_df=cleaned_df)
     featured = featured.dropna(subset=["lag_1", "lag_2", "lag_4", "lag_8", "rolling_mean_8_prev"]).copy()
     return featured
 
@@ -140,12 +191,15 @@ def _train_per_crop_quantile_bundle(
     train_df: pd.DataFrame,
     val_df: pd.DataFrame,
     test_df: pd.DataFrame,
-    max_gap_filter: int | None = None,
+    train_max_gap: int = 21,
+    train_directional: bool = True,
+    max_iter_point: int = 280,
+    max_iter_quant: int = 200,
 ) -> dict[str, Any]:
     """
     Train specialized per-crop HistGradientBoostingRegressor point (L1 / median) and
-    lower/upper quantile (0.10 / 0.90) models predicting log(target_price / current_price),
-    then calibrate conformal prediction bounds on validation residuals.
+    lower/upper quantile (0.10 / 0.90) models with recency weighting & conformal bounds,
+    plus calibrated directional binary/3-class trend classifiers.
     """
     crop_models: dict[str, Any] = {}
     val_preds_all = pd.Series(index=val_df.index, dtype=float)
@@ -155,17 +209,24 @@ def _train_per_crop_quantile_bundle(
     test_low_all = pd.Series(index=test_df.index, dtype=float)
     test_high_all = pd.Series(index=test_df.index, dtype=float)
 
+    val_bin_probs = pd.Series(index=val_df.index, dtype=float)
+    test_bin_probs = pd.Series(index=test_df.index, dtype=float)
+    test_3cls_preds = pd.Series(index=test_df.index, dtype=int)
+
     crop_summaries: dict[str, Any] = {}
 
     for crop in SUPPORTED_CROPS:
         tr_c = train_df[train_df["Commodity"] == crop].copy()
-        if max_gap_filter is not None:
-            tr_c_fit = tr_c[tr_c["target_gap_days"] <= max_gap_filter].copy()
-        else:
+        tr_c_fit = tr_c[tr_c["target_gap_days"] <= train_max_gap].copy()
+        if len(tr_c_fit) < 200:
             tr_c_fit = tr_c
 
         va_c = val_df[val_df["Commodity"] == crop].copy()
         te_c = test_df[test_df["Commodity"] == crop].copy()
+
+        # Exponential time-decay weights favoring recent agricultural market regimes
+        years_from_end = (tr_c_fit["Week_Start"].max() - tr_c_fit["Week_Start"]).dt.days / 365.25
+        sample_w = np.exp(-0.04 * years_from_end).to_numpy()
 
         pre, cols, cat_idx = _build_crop_preprocessor()
         X_tr = pre.fit_transform(tr_c_fit[cols])
@@ -176,7 +237,7 @@ def _train_per_crop_quantile_bundle(
 
         point_model = HistGradientBoostingRegressor(
             loss="absolute_error",
-            max_iter=260,
+            max_iter=max_iter_point,
             learning_rate=0.04,
             max_leaf_nodes=25,
             min_samples_leaf=35,
@@ -187,7 +248,7 @@ def _train_per_crop_quantile_bundle(
         low_model = HistGradientBoostingRegressor(
             loss="quantile",
             quantile=0.10,
-            max_iter=220,
+            max_iter=max_iter_quant,
             learning_rate=0.04,
             max_leaf_nodes=25,
             min_samples_leaf=40,
@@ -198,7 +259,7 @@ def _train_per_crop_quantile_bundle(
         high_model = HistGradientBoostingRegressor(
             loss="quantile",
             quantile=0.90,
-            max_iter=220,
+            max_iter=max_iter_quant,
             learning_rate=0.04,
             max_leaf_nodes=25,
             min_samples_leaf=40,
@@ -207,9 +268,61 @@ def _train_per_crop_quantile_bundle(
             random_state=42,
         )
 
-        point_model.fit(X_tr, y_tr_lr)
-        low_model.fit(X_tr, y_tr_lr)
-        high_model.fit(X_tr, y_tr_lr)
+        point_model.fit(X_tr, y_tr_lr, sample_weight=sample_w)
+        low_model.fit(X_tr, y_tr_lr, sample_weight=sample_w)
+        high_model.fit(X_tr, y_tr_lr, sample_weight=sample_w)
+        print(f"    [PerCrop] {crop}: fitted point + Q10/Q90 regressors", flush=True)
+
+        dir_binary_clf = None
+        dir_trend_clf = None
+        best_thr = 0.50
+        p_te_bin = np.full(len(te_c), 0.5, dtype=float)
+        p_te_3 = np.zeros(len(te_c), dtype=int)
+
+        if train_directional:
+            y_tr_pct = (tr_c_fit["target_price"] - tr_c_fit["current_price"]) / tr_c_fit["current_price"]
+            dir_binary_clf = HistGradientBoostingClassifier(
+                max_iter=180,
+                learning_rate=0.04,
+                max_leaf_nodes=25,
+                min_samples_leaf=35,
+                early_stopping=True,
+                n_iter_no_change=20,
+                categorical_features=cat_idx,
+                random_state=42,
+            )
+            dir_binary_clf.fit(X_tr, (y_tr_pct > 0).astype(int), sample_weight=sample_w)
+
+            y_tr_3 = np.where(y_tr_pct >= 0.02, 1, np.where(y_tr_pct <= -0.02, -1, 0))
+            dir_trend_clf = HistGradientBoostingClassifier(
+                max_iter=160,
+                learning_rate=0.04,
+                max_leaf_nodes=25,
+                min_samples_leaf=35,
+                early_stopping=True,
+                n_iter_no_change=20,
+                class_weight="balanced",
+                categorical_features=cat_idx,
+                random_state=42,
+            )
+            dir_trend_clf.fit(X_tr, y_tr_3, sample_weight=sample_w)
+
+            p_va_bin = dir_binary_clf.predict_proba(X_va)[:, 1]
+            p_te_bin = dir_binary_clf.predict_proba(X_te)[:, 1]
+            p_te_3 = dir_trend_clf.predict(X_te)
+
+            y_va_bin = ((va_c["target_price"] - va_c["current_price"]) > 0).astype(int).to_numpy()
+            best_thr, best_f1 = 0.50, -1.0
+            for thr in np.linspace(0.32, 0.58, 27):
+                sc = f1_score(y_va_bin, (p_va_bin >= thr).astype(int), zero_division=0)
+                if sc > best_f1:
+                    best_f1 = sc
+                    best_thr = float(thr)
+
+            val_bin_probs.loc[va_c.index] = p_va_bin
+            test_bin_probs.loc[te_c.index] = p_te_bin
+            test_3cls_preds.loc[te_c.index] = p_te_3
+            print(f"    [PerCrop] {crop}: fitted directional classifiers", flush=True)
 
         def _predict_bundle(X_mat: np.ndarray, curr_prices: np.ndarray, pad: float = 0.0):
             lr_mid = np.clip(point_model.predict(X_mat), -1.5, 1.5)
@@ -220,12 +333,10 @@ def _train_per_crop_quantile_bundle(
             hi = curr_prices * np.exp(lr_hi + pad)
             return mid, lo, hi
 
-        # Uncalibrated validation interval -> compute Split Conformal log-ratio padding for >=80% coverage
         va_mid, _, _ = _predict_bundle(X_va, va_c["current_price"].to_numpy(), pad=0.0)
         lr_va_lo = np.minimum(np.clip(low_model.predict(X_va), -1.5, 1.5), np.clip(point_model.predict(X_va), -1.5, 1.5))
         lr_va_hi = np.maximum(np.clip(high_model.predict(X_va), -1.5, 1.5), np.clip(point_model.predict(X_va), -1.5, 1.5))
         y_va_lr = np.log(va_c["target_price"].to_numpy() / va_c["current_price"].to_numpy())
-        # Nonconformity score E_i = max(lo_i - y_i, y_i - hi_i) in log-ratio space
         nonconf = np.maximum(lr_va_lo - y_va_lr, y_va_lr - lr_va_hi)
         n_va = len(nonconf)
         conformal_q = min(1.0, float(np.ceil((n_va + 1) * 0.80) / n_va)) if n_va > 0 else 0.80
@@ -251,12 +362,20 @@ def _train_per_crop_quantile_bundle(
             "low_model": low_model,
             "high_model": high_model,
             "conformal_log_pad": round(conformal_pad, 6),
+            **({"dir_binary_clf": dir_binary_clf, "dir_trend_clf": dir_trend_clf, "dir_binary_threshold": round(best_thr, 4)} if train_directional else {}),
         }
 
         naive_val_m = compute_metrics(va_c["target_price"], va_c["current_price"])
         naive_test_m = compute_metrics(te_c["target_price"], te_c["current_price"])
         model_val_m = compute_metrics(va_c["target_price"], va_mid)
         model_test_m = compute_metrics(te_c["target_price"], te_mid)
+        dir_crop_metrics = (
+            compute_directional_metrics(
+                te_c["target_price"], te_c["current_price"], p_te_bin, best_thr, p_te_3
+            )
+            if train_directional
+            else {}
+        )
 
         crop_summaries[crop] = {
             "trainSamples": int(len(tr_c_fit)),
@@ -269,12 +388,31 @@ def _train_per_crop_quantile_bundle(
             "testMetrics": model_test_m,
             "naiveBaselineVal": naive_val_m,
             "naiveBaselineTest": naive_test_m,
+            "directionalMetricsTest": dir_crop_metrics,
             "beatsNaiveTestRmse": (
                 model_test_m["rmse"] is not None
                 and naive_test_m["rmse"] is not None
                 and model_test_m["rmse"] < naive_test_m["rmse"]
             ),
         }
+
+    overall_dir_test = {}
+    if train_directional:
+        y_va_all_bin = ((val_df["target_price"] - val_df["current_price"]) > 0).astype(int).to_numpy()
+        g_best_thr, g_best_f1 = 0.50, -1.0
+        for thr in np.linspace(0.32, 0.58, 27):
+            sc = f1_score(y_va_all_bin, (val_bin_probs.to_numpy() >= thr).astype(int), zero_division=0)
+            if sc > g_best_f1:
+                g_best_f1 = sc
+                g_best_thr = float(thr)
+
+        overall_dir_test = compute_directional_metrics(
+            test_df["target_price"],
+            test_df["current_price"],
+            test_bin_probs,
+            g_best_thr,
+            test_3cls_preds,
+        )
 
     return {
         "crop_models": crop_models,
@@ -285,6 +423,7 @@ def _train_per_crop_quantile_bundle(
         "test_low": test_low_all,
         "test_high": test_high_all,
         "crop_summaries": crop_summaries,
+        "overall_dir_test": overall_dir_test,
     }
 
 
@@ -305,8 +444,9 @@ def train_and_evaluate_price_models() -> dict[str, Any]:
     weekly_df["Week_Start"] = pd.to_datetime(weekly_df["Week_Start"])
     cleaned_df["Arrival_Date"] = pd.to_datetime(cleaned_df["Arrival_Date"])
 
-    df = build_feature_dataframe(raw_features)
+    df = build_feature_dataframe(raw_features, cleaned_daily_df=cleaned_df)
     train_df, val_df, test_df, q70, q85 = strict_chronological_split(df)
+    print(f"[Train Pipeline] Features built in {time.time() - t_start:.1f}s -> train={len(train_df):,}, val={len(val_df):,}, test={len(test_df):,}", flush=True)
 
     # 1. Benchmark All Candidates on Step-1 Next Observation
     benchmark_rows: list[dict[str, Any]] = []
@@ -315,7 +455,6 @@ def train_and_evaluate_price_models() -> dict[str, Any]:
         m = compute_metrics(y_true, y_pred)
         benchmark_rows.append({"model": model_name, "split": split, "train_seconds": round(train_secs, 2), **m})
 
-    # Baselines
     _record_bench("Naive_LastObs", "val", val_df["target_price"], val_df["current_price"])
     _record_bench("Naive_LastObs", "test", test_df["target_price"], test_df["current_price"])
     _record_bench("Naive_Seasonal52w", "val", val_df["target_price"], val_df["seasonal_lag_52"])
@@ -328,41 +467,43 @@ def train_and_evaluate_price_models() -> dict[str, Any]:
             ("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), CATEGORICAL_FEATURE_COLUMNS),
         ]
     )
-    X_tr_oh = pre_onehot.fit_transform(train_df[X_cols_global])
+    train_fit_global = train_df[train_df["target_gap_days"] <= 21]
+    X_tr_oh = pre_onehot.fit_transform(train_fit_global[X_cols_global])
     X_va_oh = pre_onehot.transform(val_df[X_cols_global])
     X_te_oh = pre_onehot.transform(test_df[X_cols_global])
 
-    y_tr_lr = np.log(train_df["target_price"].to_numpy() / train_df["current_price"].to_numpy())
+    y_tr_lr = np.log(train_fit_global["target_price"].to_numpy() / train_fit_global["current_price"].to_numpy())
 
     global_candidates = [
         ("Ridge_LogRatio", Pipeline([("scaler", StandardScaler()), ("reg", Ridge(alpha=100.0))])),
-        ("RandomForest_LogRatio", RandomForestRegressor(n_estimators=100, max_depth=12, min_samples_leaf=25, n_jobs=4, random_state=42)),
-        ("GradientBoosting_LogRatio", GradientBoostingRegressor(n_estimators=160, learning_rate=0.05, max_depth=4, min_samples_leaf=30, subsample=0.8, random_state=42)),
-        ("HistGBR_Global_L2", HistGradientBoostingRegressor(loss="squared_error", max_iter=250, learning_rate=0.04, max_leaf_nodes=31, min_samples_leaf=40, l2_regularization=2.0, random_state=42)),
-        ("HistGBR_Global_L1", HistGradientBoostingRegressor(loss="absolute_error", max_iter=250, learning_rate=0.04, max_leaf_nodes=31, min_samples_leaf=40, l2_regularization=2.0, random_state=42)),
+        ("RandomForest_LogRatio", RandomForestRegressor(n_estimators=80, max_depth=12, max_features="sqrt", min_samples_leaf=25, n_jobs=2, random_state=42)),
+        ("GradientBoosting_LogRatio", GradientBoostingRegressor(n_estimators=80, learning_rate=0.06, max_depth=3, max_features=0.5, min_samples_leaf=30, subsample=0.8, random_state=42)),
+        ("HistGBR_Global_L2", HistGradientBoostingRegressor(loss="squared_error", max_iter=260, learning_rate=0.04, max_leaf_nodes=31, min_samples_leaf=40, l2_regularization=2.0, random_state=42)),
+        ("HistGBR_Global_L1", HistGradientBoostingRegressor(loss="absolute_error", max_iter=260, learning_rate=0.04, max_leaf_nodes=31, min_samples_leaf=40, l2_regularization=2.0, random_state=42)),
     ]
 
     for m_name, est in global_candidates:
         t0 = time.time()
         est.fit(X_tr_oh, y_tr_lr)
         elapsed = time.time() - t0
+        print(f"  [Benchmark] {m_name} finished in {elapsed:.1f}s", flush=True)
         p_va = val_df["current_price"].to_numpy() * np.exp(np.clip(est.predict(X_va_oh), -1.5, 1.5))
         p_te = test_df["current_price"].to_numpy() * np.exp(np.clip(est.predict(X_te_oh), -1.5, 1.5))
         _record_bench(m_name, "val", val_df["target_price"], p_va, elapsed)
         _record_bench(m_name, "test", test_df["target_price"], p_te, elapsed)
 
-    # Selected Architecture: Per-Crop Specialized HistGradientBoosting (L1 Median + Conformal Q10/Q90)
+    # Selected Architecture: Enriched Per-Crop HistGBR (L1 + Conformal Q10/Q90 + Directional Classifiers)
     t_pc = time.time()
-    step1_bundle = _train_per_crop_quantile_bundle(train_df, val_df, test_df, max_gap_filter=None)
+    step1_bundle = _train_per_crop_quantile_bundle(train_df, val_df, test_df, train_max_gap=21)
     t_pc_elapsed = time.time() - t_pc
 
-    _record_bench("HistGBR_PerCrop_L1 (Selected)", "val", val_df["target_price"], step1_bundle["val_preds"], t_pc_elapsed)
-    _record_bench("HistGBR_PerCrop_L1 (Selected)", "test", test_df["target_price"], step1_bundle["test_preds"], t_pc_elapsed)
+    _record_bench("HistGBR_PerCrop_L1_Spatial (Selected)", "val", val_df["target_price"], step1_bundle["val_preds"], t_pc_elapsed)
+    _record_bench("HistGBR_PerCrop_L1_Spatial (Selected)", "test", test_df["target_price"], step1_bundle["test_preds"], t_pc_elapsed)
 
     bench_df = pd.DataFrame(benchmark_rows)
     bench_df.to_csv(PRICE_MODELS_DIR / "model_comparison_overall.csv", index=False)
 
-    # 2. Target-Gap Bucket Evaluation (Distinguishing 1-7d, 8-14d, 15-21d, >21d)
+    # 2. Target-Gap Bucket Evaluation
     test_eval = test_df.copy()
     test_eval["pred_price"] = step1_bundle["test_preds"]
     test_eval["pred_low"] = step1_bundle["test_low"]
@@ -389,8 +530,7 @@ def train_and_evaluate_price_models() -> dict[str, Any]:
             "model_smape": m_mod["smape"],
             "interval_80_coverage_pct": round(cov, 2),
         })
-    gap_eval_df = pd.DataFrame(gap_rows)
-    gap_eval_df.to_csv(PRICE_MODELS_DIR / "model_comparison_by_gap.csv", index=False)
+    pd.DataFrame(gap_rows).to_csv(PRICE_MODELS_DIR / "model_comparison_by_gap.csv", index=False)
 
     # 3. Crop-level comparison CSV
     crop_rows = []
@@ -409,6 +549,10 @@ def train_and_evaluate_price_models() -> dict[str, Any]:
             "model_test_smape": cs["testMetrics"]["smape"],
             "naive_test_smape": cs["naiveBaselineTest"]["smape"],
             "conformal_80_coverage_test_pct": cs["testIntervalCoveragePct"],
+            "binary_dir_accuracy": cs["directionalMetricsTest"]["binaryRiseDefault050"]["accuracy"],
+            "binary_dir_f1_tuned": cs["directionalMetricsTest"]["binaryRiseF1Tuned"]["f1"],
+            "trend_3cls_accuracy": cs["directionalMetricsTest"]["threeClassTrend"]["accuracy"],
+            "trend_3cls_macro_f1": cs["directionalMetricsTest"]["threeClassTrend"]["macroF1"],
         })
     pd.DataFrame(crop_rows).to_csv(PRICE_MODELS_DIR / "model_comparison_by_crop.csv", index=False)
 
@@ -433,7 +577,6 @@ def train_and_evaluate_price_models() -> dict[str, Any]:
         else:
             readiness = "LOW"
 
-        # Match latest weekly row for exact latest observed price
         w_grp = weekly_df[(weekly_df["Commodity"] == crop) & (weekly_df["Market"] == market)].sort_values("Week_Start")
         latest_w = w_grp.iloc[-1]
 
@@ -472,7 +615,7 @@ def train_and_evaluate_price_models() -> dict[str, Any]:
 
     pd.DataFrame(market_eval_rows).to_csv(PRICE_MODELS_DIR / "model_comparison_by_market.csv", index=False)
 
-    # 5. Evaluate Optional Multi-Step Horizon Models (Step 2 ~14d, Step 3 ~21d)
+    # 5. Optional Multi-Step Horizon Models (Step 2 ~14d, Step 3 ~21d)
     horizon_bundles: dict[int, Any] = {1: step1_bundle["crop_models"]}
     horizon_metrics: dict[str, Any] = {
         "1": {
@@ -486,13 +629,18 @@ def train_and_evaluate_price_models() -> dict[str, Any]:
                 float(((test_eval["target_price"] >= test_eval["pred_low"]) & (test_eval["target_price"] <= test_eval["pred_high"])).mean() * 100.0),
                 2,
             ),
+            "directionalMetricsTest": step1_bundle["overall_dir_test"],
         }
     }
 
     for step, nom_days in [(2, 14), (3, 21)]:
-        step_df = _build_multi_step_frame(weekly_df, step=step)
+        print(f"  [MultiStep] Training Step {step} (~{nom_days}d)...", flush=True)
+        step_df = _build_multi_step_frame(weekly_df, step=step, cleaned_df=cleaned_df)
         s_tr, s_va, s_te, _, _ = strict_chronological_split(step_df)
-        s_bundle = _train_per_crop_quantile_bundle(s_tr, s_va, s_te, max_gap_filter=step * 14)
+        s_bundle = _train_per_crop_quantile_bundle(
+            s_tr, s_va, s_te, train_max_gap=step * 14,
+            train_directional=False, max_iter_point=180, max_iter_quant=140,
+        )
         s_te_m = compute_metrics(s_te["target_price"], s_bundle["test_preds"])
         s_nav_m = compute_metrics(s_te["target_price"], s_te["current_price"])
         beats_naive_rmse = (
@@ -510,6 +658,7 @@ def train_and_evaluate_price_models() -> dict[str, Any]:
             "testMetrics": s_te_m,
             "naiveTestMetrics": s_nav_m,
             "testIntervalCoveragePct": round(cov_s, 2),
+            "directionalMetricsTest": s_bundle["overall_dir_test"],
             "cropSummaries": s_bundle["crop_summaries"],
         }
 
@@ -524,8 +673,8 @@ def train_and_evaluate_price_models() -> dict[str, Any]:
 
     metadata: dict[str, Any] = {
         "modelVersion": MODEL_VERSION,
-        "selectedModel": "HistGBR_PerCrop_L1",
-        "algorithm": "Per-Crop HistGradientBoostingRegressor (L1 Median + Conformal Q10/Q90 Intervals)",
+        "selectedModel": "HistGBR_PerCrop_L1_Spatial",
+        "algorithm": "Per-Crop HistGradientBoostingRegressor (L1 Median + Daily Microstructure + Cross-Market Spatial + Conformal Q10/Q90 + Directional Classifiers)",
         "trainedAt": datetime.now(timezone.utc).isoformat(),
         "trainingDurationSeconds": round(time.time() - t_start, 2),
         "datasetProvenance": {
@@ -570,6 +719,7 @@ def train_and_evaluate_price_models() -> dict[str, Any]:
                 "testMetrics": v["testMetrics"],
                 "naiveTestMetrics": v["naiveTestMetrics"],
                 "testIntervalCoveragePct": v["testIntervalCoveragePct"],
+                "directionalMetricsTest": v.get("directionalMetricsTest", {}),
             }
             for k, v in horizon_metrics.items()
         },
@@ -579,6 +729,7 @@ def train_and_evaluate_price_models() -> dict[str, Any]:
             "naiveBaselineTest": horizon_metrics["1"]["naiveTestMetrics"],
             "naiveBaselineVal": compute_metrics(val_df["target_price"], val_df["current_price"]),
             "testInterval80CoveragePct": horizon_metrics["1"]["testIntervalCoveragePct"],
+            "directionalMetricsTest": step1_bundle["overall_dir_test"],
         },
         "benchmarkComparison": benchmark_rows,
         "cropMetrics": step1_bundle["crop_summaries"],

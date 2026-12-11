@@ -262,7 +262,8 @@ export const FarmerPricePredictionPage = () => {
                   <th className="py-2 pr-4">Naive RMSE</th>
                   <th className="py-2 pr-4">Model R²</th>
                   <th className="py-2 pr-4">SMAPE</th>
-                  <th className="py-2">80% Interval Cov.</th>
+                  <th className="py-2 pr-4">80% Interval Cov.</th>
+                  <th className="py-2">Dir. Acc / F1</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -276,7 +277,12 @@ export const FarmerPricePredictionPage = () => {
                     <td className="py-2.5 pr-4 text-slate-500">₹{cm.naiveBaselineTest?.rmse}</td>
                     <td className="py-2.5 pr-4 font-bold text-slate-800">{cm.testMetrics?.r2}</td>
                     <td className="py-2.5 pr-4">{cm.testMetrics?.smape}%</td>
-                    <td className="py-2.5 font-semibold text-indigo-700">{cm.testIntervalCoveragePct}%</td>
+                    <td className="py-2.5 pr-4 font-semibold text-indigo-700">{cm.testIntervalCoveragePct}%</td>
+                    <td className="py-2.5 font-semibold text-slate-700">
+                      {cm.directionalMetricsTest?.binaryRiseDefault050
+                        ? `${Math.round(cm.directionalMetricsTest.binaryRiseDefault050.accuracy * 1000) / 10}% / F1 ${(cm.directionalMetricsTest.binaryRiseF1Tuned?.f1 ?? 0).toFixed(2)}`
+                        : '—'}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -517,7 +523,10 @@ export const FarmerPricePredictionPage = () => {
                 <span>How This Prediction Is Generated</span>
               </div>
               <p className="leading-relaxed">
-                Uses a strictly causal per-crop <strong className="text-slate-800">HistGradientBoostingRegressor (L1 Median)</strong> trained on 2002–2019 Karnataka AGMARKNET history using 1- to 8-week lags, 4/8-week moving averages, volatility coefficient ({prediction.supportingStats?.volatility4WeeksCvPct}% recent 4-week CV), prior-year seasonal baseline (₹{prediction.supportingStats?.seasonalSameMonthMean}), and conformal quantile error calibration ({prediction.empiricalTestCoveragePct}% empirical 2022–2025 coverage).
+                Uses a strictly causal per-crop <strong className="text-slate-800">HistGradientBoostingRegressor (L1 Median + Spatial/Daily Context)</strong> trained on Karnataka AGMARKNET history using 1- to 8-week lags, intra-week closing slope ({prediction.supportingStats?.intraWeekSlopePct >= 0 ? '+' : ''}{prediction.supportingStats?.intraWeekSlopePct}%, week close ₹{prediction.supportingStats?.weekClosePrice}), statewide mandi spread ({prediction.supportingStats?.stateSpreadRatioPct >= 0 ? '+' : ''}{prediction.supportingStats?.stateSpreadRatioPct}%), volatility CV ({prediction.supportingStats?.volatility4WeeksCvPct}%), prior-year seasonal baseline (₹{prediction.supportingStats?.seasonalSameMonthMean}), and conformal quantile error calibration ({prediction.empiricalTestCoveragePct}% empirical 2022–2025 coverage).
+                {prediction.directionConfidence?.riseProbabilityPct != null && (
+                  <> Directional rise classifier probability: <strong className="text-slate-800">{prediction.directionConfidence.riseProbabilityPct}%</strong>.</>
+                )}
               </p>
               <ul className="list-disc pl-5 text-[11px] text-slate-500 space-y-0.5">
                 {(prediction.reliabilityReasons || []).map((reason, idx) => (

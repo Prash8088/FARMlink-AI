@@ -1,7 +1,7 @@
 """
-FARMlink AI V6.0 - Crop Price Prediction & Historical Market Intelligence Service
-Loads persisted per-crop Scikit-learn quantile artifacts cleanly with resilient error handling
-and executes deterministic leakage-free forecasting + market comparisons.
+FARMlink AI V6.1 - Crop Price Prediction & Historical Market Intelligence Service
+Loads persisted per-crop Scikit-learn quantile & directional classifier artifacts cleanly
+with resilient error handling and zero training-serving feature skew.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 
 from app.config import DATA_PROCESSED_DIR, PRICE_METADATA_PATH, PRICE_MODEL_PATH
-from app.services.price_features import build_causal_market_frame
+from app.services.price_features import build_feature_dataframe
 
 CANONICAL_CROPS = {"onion": "Onion", "potato": "Potato", "tomato": "Tomato"}
 HORIZON_DAY_TO_STEP = {7: 1, 14: 2, 21: 3}
@@ -45,6 +45,7 @@ class CropPricePredictor:
         self.metadata: dict[str, Any] = {}
         self.load_error: str | None = None
         self.weekly_df: pd.DataFrame | None = None
+        self.enriched_latest_map: dict[tuple[str, str], pd.DataFrame] = {}
         self.review_week_map: dict[tuple[str, str, str], int] = {}
         self.cleaned_last_date: str = "2026-04-18"
         self.reload()
@@ -53,20 +54,35 @@ class CropPricePredictor:
         self.artifact = None
         self.metadata = {}
         self.load_error = None
+        self.enriched_latest_map = {}
 
-        # Load market history cache cleanly
         weekly_file = self.data_dir / "weekly_market_prices.parquet"
         cleaned_file = self.data_dir / "cleaned_market_prices.parquet"
+        cleaned_daily_df: pd.DataFrame | None = None
+
         try:
             if weekly_file.exists():
                 wdf = pd.read_parquet(weekly_file)
                 wdf["Week_Start"] = pd.to_datetime(wdf["Week_Start"])
                 wdf = wdf.sort_values(["Commodity", "Market", "Week_Start"]).reset_index(drop=True)
                 self.weekly_df = wdf
+
             if cleaned_file.exists():
-                cdf = pd.read_parquet(cleaned_file, columns=["Commodity", "Market", "Arrival_Date", "Review_Record_Count"])
+                cdf = pd.read_parquet(
+                    cleaned_file,
+                    columns=[
+                        "Commodity",
+                        "Market",
+                        "Arrival_Date",
+                        "Modal_Price",
+                        "Variety_Count",
+                        "Review_Record_Count",
+                    ],
+                )
                 cdf["Arrival_Date"] = pd.to_datetime(cdf["Arrival_Date"])
                 self.cleaned_last_date = cdf["Arrival_Date"].max().strftime("%Y-%m-%d")
+                cleaned_daily_df = cdf
+
                 flagged = cdf[cdf["Review_Record_Count"] > 0].copy()
                 if not flagged.empty:
                     flagged["Week_Str"] = (
@@ -78,6 +94,12 @@ class CropPricePredictor:
                         .to_dict()
                     )
                     self.review_week_map = {(str(k[0]), str(k[1]), str(k[2])): int(v) for k, v in rev.items()}
+
+            if self.weekly_df is not None and not self.weekly_df.empty:
+                enriched_all = build_feature_dataframe(self.weekly_df, cleaned_daily_df=cleaned_daily_df)
+                for (c, m), grp in enriched_all.groupby(["Commodity", "Market"], sort=False):
+                    grp_sorted = grp.sort_values("Week_Start")
+                    self.enriched_latest_map[(str(c), str(m))] = grp_sorted.iloc[[-1]].copy()
         except Exception as exc:
             self.load_error = f"Failed to load Karnataka market history parquet data: {exc}"
             return
@@ -137,7 +159,6 @@ class CropPricePredictor:
             target_m = market.strip().lower()
             matched = crop_df[crop_df["Market"].str.lower() == target_m]
             if matched.empty:
-                # Partial clean match fallback only if unambiguous
                 partial = crop_df[crop_df["Market"].str.lower().str.contains(target_m, regex=False)]
                 unique_markets = partial["Market"].unique().tolist()
                 if len(unique_markets) == 1:
@@ -159,7 +180,6 @@ class CropPricePredictor:
                     f"No supervised historical mandi coverage in district '{district}' for {canonical_crop}.",
                     status_code=404,
                 )
-            # Pick highest observation count market in that district
             top_m = str(matched.groupby("Market").size().sort_values(ascending=False).index[0])
             top_d = str(matched[matched["Market"] == top_m]["District"].iloc[-1])
             return top_m, top_d
@@ -186,7 +206,6 @@ class CropPricePredictor:
 
         markets = list(self.metadata.get("supportedMarkets", []))
         if not markets:
-            # Build summary directly from weekly_df if metadata not present
             for (c, m), grp in self.weekly_df.groupby(["Commodity", "Market"]):
                 grp = grp.sort_values("Week_Start")
                 markets.append({
@@ -321,8 +340,10 @@ class CropPricePredictor:
                 status_code=422,
             )
 
-        featured_grp = build_causal_market_frame(grp)
-        latest_row = featured_grp.iloc[[-1]].copy()
+        latest_row = self.enriched_latest_map.get((canonical_crop, resolved_market))
+        if latest_row is None:
+            latest_row = build_feature_dataframe(grp).iloc[[-1]].copy()
+
         if latest_row[["current_price", "lag_1", "lag_2", "lag_4", "lag_8"]].isna().to_numpy().any():
             raise PredictionServiceError(
                 f"Incomplete lag sequence at latest observation for {canonical_crop} in {resolved_market}.",
@@ -353,12 +374,28 @@ class CropPricePredictor:
         else:
             trend = "STABLE"
 
+        # Dedicated Directional Classifiers (when present in bundle)
+        direction_conf: dict[str, Any] = {}
+        if "dir_binary_clf" in crop_bundle and "dir_trend_clf" in crop_bundle:
+            rise_prob = float(crop_bundle["dir_binary_clf"].predict_proba(X_last)[0, 1])
+            bin_thr = float(crop_bundle.get("dir_binary_threshold", 0.50))
+            t3_probs = crop_bundle["dir_trend_clf"].predict_proba(X_last)[0]
+            classes_3 = [int(c) for c in crop_bundle["dir_trend_clf"].classes_]
+            class_map = {1: "UP", 0: "STABLE", -1: "DOWN"}
+            best_cls_idx = int(np.argmax(t3_probs))
+            direction_conf = {
+                "riseProbabilityPct": round(rise_prob * 100.0, 1),
+                "binaryF1ThresholdPct": round(bin_thr * 100.0, 1),
+                "riseSignal": bool(rise_prob >= bin_thr),
+                "calibratedTrendClass": class_map.get(classes_3[best_cls_idx], "STABLE"),
+                "calibratedTrendProbPct": round(float(t3_probs[best_cls_idx]) * 100.0, 1),
+            }
+
         last_obs_dt = latest_row["Week_Start"].iloc[0]
         last_obs_str = last_obs_dt.strftime("%Y-%m-%d")
         today_dt = pd.Timestamp(datetime.now(timezone.utc).date())
         days_stale = max(0, int((today_dt - last_obs_dt).days))
 
-        # Look up per-market metadata & stats
         market_meta = next(
             (
                 m
@@ -373,7 +410,6 @@ class CropPricePredictor:
         readiness = str(market_meta.get("readinessTier", "MODERATE"))
         test_smape = market_meta.get("testSmape")
 
-        # Reliability determination grounded in actual coverage, reporting consistency, and horizon step
         reliability_reasons: list[str] = []
         if readiness == "HIGH":
             reliability_reasons.append(
@@ -404,7 +440,6 @@ class CropPricePredictor:
         if test_smape is not None:
             reliability_reasons.append(f"Held-out 2022-2025 test SMAPE in {resolved_market}: {test_smape:.1f}%")
 
-        # Assign reliability tier honestly
         interval_ratio = (upper_est - lower_est) / pred_price if pred_price > 0 else 1.0
         if (
             step == 1
@@ -438,7 +473,6 @@ class CropPricePredictor:
             f"({days_stale} days prior; overall Karnataka dataset ends {self.cleaned_last_date})."
         )
 
-        # Recent 16 weekly points for immediate charting alongside prediction
         recent_slice = grp.iloc[-16:]
         recent_history = [
             {
@@ -487,17 +521,21 @@ class CropPricePredictor:
             "priceUnit": prov.get("priceUnit", "INR/quintal (AGMARKNET convention)"),
             "priceUnitConfirmedInDatasetSchema": bool(prov.get("priceUnitConfirmedInDatasetSchema", False)),
             "priceUnitNote": prov.get("priceUnitNote", ""),
-            "modelVersion": self.metadata.get("modelVersion", "v6.0"),
+            "modelVersion": self.metadata.get("modelVersion", "v6.1"),
             "algorithm": self.metadata.get("algorithm", "HistGradientBoostingRegressor"),
             "advisoryNotice": (
                 "Advisory forecast based strictly on historical Karnataka AGMARKNET prices (without arrivals volume). "
                 "Does not guarantee future market rates and never alters your listed selling price automatically."
             ),
+            "directionConfidence": direction_conf,
             "supportingStats": {
+                "weekClosePrice": round(float(latest_row["week_close_price"].iloc[0]), 2),
+                "intraWeekSlopePct": round(float(latest_row["intra_week_slope_pct"].iloc[0]) * 100.0, 2),
                 "rollingMean4Weeks": round(float(latest_row["rolling_mean_4_curr"].iloc[0]), 2),
                 "rollingMean8Weeks": round(float(latest_row["rolling_mean_8_curr"].iloc[0]), 2),
                 "volatility4WeeksCvPct": round(float(latest_row["volatility_4_cv"].iloc[0]) * 100.0, 2),
                 "seasonalSameMonthMean": round(float(latest_row["seasonal_month_prior_mean"].iloc[0]), 2),
+                "stateSpreadRatioPct": round((float(latest_row["ratio_to_state_median"].iloc[0]) - 1.0) * 100.0, 2),
                 "historicalObservations": int(len(grp)),
                 "readinessTier": readiness,
                 "marketTestSmapePct": test_smape,
@@ -522,7 +560,6 @@ class CropPricePredictor:
                 status_code=404,
             )
 
-        # Compute crop latest median from ALL supported markets for this crop
         all_crop_markets = self.get_markets(crop=canonical_crop)["markets"]
         crop_latest_median = float(np.median([m["latestModalPrice"] for m in all_crop_markets]))
 
@@ -578,7 +615,6 @@ class CropPricePredictor:
                     "supportsPrediction": False,
                 })
 
-        # Sort by latest observed or predicted price descending cleanly
         compared.sort(
             key=lambda x: (x["predictedPrice"] if x["predictedPrice"] is not None else x["lastObservedPrice"]),
             reverse=True,

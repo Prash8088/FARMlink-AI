@@ -1,4 +1,4 @@
-Commodity,train_samples,val_samples,test_samples,model_test_mae,naive_test_mae,model_test_rmse,naive_test_rmse,model_test_r2,naive_test_r2,model_test_smape,naive_test_smape,conformal_80_coverage_test_pct
-Onion,10270,1968,1929,242.83,234.49,473.56,490.46,0.8008,0.7863,11.4,11.2,84.81
-Potato,8497,1686,1735,182.59,184.36,297.51,314.46,0.7483,0.7188,9.8,9.95,81.33
-Tomato,13756,3280,3280,417.96,426.77,714.94,751.04,0.7801,0.7574,21.61,21.97,75.24
+Commodity,train_samples,val_samples,test_samples,model_test_mae,naive_test_mae,model_test_rmse,naive_test_rmse,model_test_r2,naive_test_r2,model_test_smape,naive_test_smape,conformal_80_coverage_test_pct,binary_dir_accuracy,binary_dir_f1_tuned,trend_3cls_accuracy,trend_3cls_macro_f1
+Onion,10118,1968,1929,225.91,234.49,451.21,490.46,0.8191,0.7863,10.73,11.2,84.86,0.6682,0.5788,0.4946,0.4898
+Potato,8340,1686,1735,172.48,184.36,285.85,314.46,0.7676,0.7188,9.28,9.95,82.48,0.6686,0.6208,0.5366,0.5358
+Tomato,13459,3280,3280,345.23,426.77,594.72,751.04,0.8479,0.7574,18.3,21.97,76.92,0.6832,0.6807,0.5994,0.5151
