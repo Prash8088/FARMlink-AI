@@ -30,26 +30,42 @@ class BlockchainService {
       console.warn('[Blockchain] Notice: Could not read local config files:', err.message);
     }
 
+    this.enabled = String(process.env.BLOCKCHAIN_ENABLED || 'true').toLowerCase() !== 'false';
     this.rpcUrl = process.env.BLOCKCHAIN_RPC_URL || 'http://127.0.0.1:8545';
-    this.privateKey =
-      process.env.BLOCKCHAIN_PRIVATE_KEY ||
-      '0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d'; // Hardhat Account #1
+    this.networkName =
+      process.env.BLOCKCHAIN_NETWORK || (this.deployment ? this.deployment.network : 'hardhat');
+    this.chainId =
+      parseInt(process.env.BLOCKCHAIN_CHAIN_ID, 10) ||
+      (this.deployment && this.deployment.chainId ? Number(this.deployment.chainId) : 31337);
+
+    // Only allow Hardhat local dev fallback key outside production
+    const localDevFallbackKey =
+      process.env.NODE_ENV !== 'production' && ['hardhat', 'localhost'].includes(this.networkName)
+        ? '0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d'
+        : '';
+    this.privateKey = (process.env.BLOCKCHAIN_PRIVATE_KEY || localDevFallbackKey).trim();
     this.contractAddress =
       process.env.BLOCKCHAIN_CONTRACT_ADDRESS ||
       (this.deployment ? this.deployment.contractAddress : '0x5FbDB2315678afecb367f032d93F642f64180aa3');
-    this.networkName = process.env.BLOCKCHAIN_NETWORK || (this.deployment ? this.deployment.network : 'hardhat');
   }
 
   _getContract() {
+    if (!this.enabled) {
+      return null;
+    }
     if (!this.provider) {
-      const network = ethers.Network.from({ name: this.networkName || 'hardhat', chainId: 31337 });
+      const network = ethers.Network.from({
+        name: this.networkName || 'hardhat',
+        chainId: this.chainId
+      });
       this.provider = new ethers.JsonRpcProvider(this.rpcUrl, network, { staticNetwork: network });
     }
-    if (!this.wallet) {
+    if (!this.wallet && this.privateKey) {
       this.wallet = new ethers.Wallet(this.privateKey, this.provider);
     }
     if (!this.contract && this.abi && this.contractAddress) {
-      this.contract = new ethers.Contract(this.contractAddress, this.abi, this.wallet);
+      const runner = this.wallet || this.provider;
+      this.contract = new ethers.Contract(this.contractAddress, this.abi, runner);
     }
     return this.contract;
   }
@@ -59,13 +75,26 @@ class BlockchainService {
    * @returns {Promise<{ available: boolean, blockNumber?: number, network?: string, error?: string }>}
    */
   async isAvailable() {
+    if (!this.enabled) {
+      return {
+        available: false,
+        enabled: false,
+        network: this.networkName,
+        chainId: this.chainId,
+        error: 'Blockchain integration is disabled via configuration.'
+      };
+    }
+
     try {
-      const network = ethers.Network.from({ name: this.networkName || 'hardhat', chainId: 31337 });
+      const network = ethers.Network.from({
+        name: this.networkName || 'hardhat',
+        chainId: this.chainId
+      });
       const provider = new ethers.JsonRpcProvider(this.rpcUrl, network, { staticNetwork: network });
 
       // Fast probe to check if port is reachable
       const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('RPC request timed out')), 1500)
+        setTimeout(() => reject(new Error('RPC request timed out')), 2000)
       );
 
       const blockNumber = await Promise.race([provider.getBlockNumber(), timeoutPromise]);
@@ -74,9 +103,11 @@ class BlockchainService {
 
       return {
         available: true,
+        enabled: true,
+        writerConfigured: Boolean(this.privateKey),
         blockNumber,
         network: this.networkName,
-        chainId: 31337,
+        chainId: this.chainId,
         contractAddress: this.contractAddress,
         contractDeployed
       };
@@ -99,6 +130,12 @@ class BlockchainService {
    * @returns {Promise<{ success: boolean, transactionHash: string, blockNumber: number, network: string }>}
    */
   async recordEventOnChain({ orderId, sequence, eventType, eventHash, previousEventHash }) {
+    if (!this.enabled) {
+      throw new Error('Blockchain recording is disabled in configuration');
+    }
+    if (!this.privateKey) {
+      throw new Error('BLOCKCHAIN_PRIVATE_KEY is not configured for on-chain writes');
+    }
     const contract = this._getContract();
     if (!contract) {
       throw new Error('Smart contract instance or ABI not initialized');

@@ -253,7 +253,7 @@ export const TransporterDashboard = () => {
         <div className="relative z-10 max-w-3xl">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-900/60 text-amber-200 border border-amber-500/30 text-xs font-semibold uppercase tracking-wider mb-3">
             <Truck className="w-3.5 h-3.5 text-amber-300" />
-            <span>FARMlink Logistics & Fleet Console • Version 4.0</span>
+            <span>FARMlink Logistics & Fleet Console • Version 8.0</span>
           </div>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>

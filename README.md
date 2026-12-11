@@ -1,5 +1,5 @@
 # FARMlink AI – Intelligent Agricultural Marketplace
-## Version 7.0: Smart Logistics Optimization & Farmer Profit Intelligence
+## Version 8.0: Final System Integration, Security Hardening & Production Deployment
 
 [![Node.js](https://img.shields.io/badge/Node.js-20.x-green.svg)](https://nodejs.org/)
 [![Express.js](https://img.shields.io/badge/Express-4.21-lightgrey.svg)](https://expressjs.com/)
@@ -15,7 +15,7 @@
 [![React](https://img.shields.io/badge/React-18.3-blue.svg)](https://react.dev/)
 [![TailwindCSS](https://img.shields.io/badge/Tailwind-3.4-teal.svg)](https://tailwindcss.com/)
 [![Vite](https://img.shields.io/badge/Vite-6.0-purple.svg)](https://vitejs.dev/)
-[![Version](https://img.shields.io/badge/FARMlink%20AI-v7.0.0-emerald.svg)](https://github.com)
+[![Version](https://img.shields.io/badge/FARMlink%20AI-v8.0.0-emerald.svg)](https://github.com)
 
 ---
 
@@ -32,7 +32,8 @@ By eliminating predatory middlemen, FARMlink AI restores price transparency, gua
 - **Version 4.0 (Completed)**: **Integrated Transportation & Logistics Management** — connects verified carriers with confirmed farm transactions, supports multi-vehicle fleet specifications, capacity-constrained matching, competitive transporter quotations, sequential transit tracking with road curvature estimation, OpenStreetMap/Leaflet visualization, and blockchain-audited logistics waybills.
 - **Version 5.0 (Completed)**: **AI-Powered Intelligent Buyer Matching Engine** — isolated **Python FastAPI + Scikit-learn** (`GradientBoostingClassifier`) ML microservice paired with Node.js feature orchestration (`BuyerPreference`, `BuyerMatchLog`, unit normalization to quintals, geodesic/OSRM proximity scoring, deterministic fallback, and explainable match reasons) to rank top buyers for farmer produce and top crops for commercial buyers.
 - **Version 6.0 (Completed)**: **ML-Based Crop Price Prediction System** — leakage-free **Per-Crop `HistGradientBoostingRegressor` (L1 Median + Conformal Q10/Q90 Uncertainty Intervals)** trained on **46,499** supervised weekly observations from `2002–2025` (derived from `256,345` cleaned Karnataka AGMARKNET daily records spanning **Tomato, Onion, and Potato** across **49 crop-market pairs**), paired with Node `/api/price-prediction/*` gateway APIs, historical vs. forecast SVG visualization, unit-gated gross revenue estimator, Karnataka mandi comparison, and explicit data freshness/provenance disclosures.
-- **Version 7.0 (Active & Complete)**: **Smart Logistics Optimization & Farmer Profit Intelligence** — unified deterministic decision-support module combining V6.1 market forecasts with V4 route distances (`OSRM` / Karnataka district/mandi road curvature estimation), payload-constrained transporter selection, unit-normalized net-profit ranking, Leaflet route visualization, opt-in `ProfitAnalysisLog` snapshot history, and resilient offline fallback (`V7_ARCHITECTURE.md`).
+- **Version 7.0 (Completed)**: **Smart Logistics Optimization & Farmer Profit Intelligence** — unified deterministic decision-support module combining V6.1 market forecasts with V4 route distances (`OSRM` / Karnataka district/mandi road curvature estimation), payload-constrained transporter selection, unit-normalized net-profit ranking, Leaflet route visualization, opt-in `ProfitAnalysisLog` snapshot history, and resilient offline fallback (`V7_ARCHITECTURE.md`).
+- **Version 8.0 (Production Release)**: **Final System Integration, Security Hardening & Cloud Deployment Preparation** — strict NoSQL operator sanitization (`sanitizeRequest`), regex escaping (`escapeRegex`), sort-field allow-listing, production `JWT_SECRET` enforcement, proxy-aware rate limiting (`trust proxy`), cross-origin cookie/CORS controls (`COOKIE_SAME_SITE`, `CLIENT_URLS`, `AI_ALLOWED_ORIGINS`), multi-network Hardhat testnet support (Sepolia & Polygon Amoy), React `ErrorBoundary`, chunk-split Vite build (`manualChunks`), SPA rewrites (`frontend/vercel.json`), Render blueprint (`render.yaml`), full cloud guide (`DEPLOYMENT.md`), and end-to-end 4-role integration tests (`testE2EV8Integration.js`).
 
 ---
 
@@ -805,9 +806,14 @@ node backend/scripts/testMarketplaceApis.js
 
 # 11. Run Version 1 Foundation, Auth & RBAC Tests (14 Tests)
 node backend/scripts/testApis.js
+
+# 12. Run Version 8 End-to-End Integration & Security Suite (6 E2E Suites)
+node backend/scripts/testE2EV8Integration.js
 ```
 
-All **145 automated checks** run and pass with a **100% success rate**.
+All **151 automated checks** run and pass with a **100% success rate**.
+
+For cloud deployment instructions (Vercel, Render, MongoDB Atlas, Cloudinary, and Sepolia testnet), see [`DEPLOYMENT.md`](./DEPLOYMENT.md) and [`V8_AUDIT_AND_RELEASE.md`](./V8_AUDIT_AND_RELEASE.md).
 
 ---
 

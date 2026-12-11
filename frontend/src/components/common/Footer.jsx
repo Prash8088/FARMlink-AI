@@ -20,7 +20,7 @@ export const Footer = () => {
             </p>
             <div className="flex items-center gap-2 text-xs text-emerald-400 font-medium">
               <ShieldCheck className="w-4 h-4" />
-              <span>Version 1.0.0 Production Foundation</span>
+              <span>Version 8.0 Production Release</span>
             </div>
           </div>
 
@@ -66,14 +66,14 @@ export const Footer = () => {
                 </Link>
               </li>
               <li>
-                <span className="text-slate-500 cursor-not-allowed">
-                  AI Price Forecasting (V2)
-                </span>
+                <Link to="/marketplace" className="hover:text-emerald-400 transition-colors">
+                  Browse Live Produce Marketplace
+                </Link>
               </li>
               <li>
-                <span className="text-slate-500 cursor-not-allowed">
-                  Smart Buyer Matchmaker (V3)
-                </span>
+                <Link to="/dashboard" className="hover:text-emerald-400 transition-colors">
+                  AI Pricing, Matching & Profit Console
+                </Link>
               </li>
             </ul>
           </div>

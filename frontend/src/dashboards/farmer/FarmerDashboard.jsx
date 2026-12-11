@@ -4,7 +4,7 @@ import useAuth from '../../hooks/useAuth';
 import { productService } from '../../services/productService';
 import { orderService } from '../../services/orderService';
 import { StatCard } from '../../components/common/StatCard';
-import { formatDate, formatCurrency } from '../../utils/formatters';
+import { formatDate, formatCurrency, resolveAssetUrl } from '../../utils/formatters';
 import { ORDER_STATUS_CONFIG } from '../../utils/constants';
 import { AiPricePredictionWidget } from '../../components/pricePrediction/AiPricePredictionWidget';
 import {
@@ -76,7 +76,7 @@ export const FarmerDashboard = () => {
         <div className="relative z-10 max-w-2xl">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-900/60 text-emerald-200 border border-emerald-500/30 text-xs font-semibold uppercase tracking-wider mb-3">
             <Sprout className="w-3.5 h-3.5 text-emerald-300" />
-            <span>Farmer Operations, Profit Optimizer & AI Console • Version 7.0</span>
+            <span>Farmer Operations, Profit Optimizer & AI Console • Version 8.0</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
             Namaste, {user?.fullName || 'Farmer'}!
@@ -231,10 +231,7 @@ export const FarmerDashboard = () => {
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <img
-                          src={
-                            order.productId?.images?.[0] ||
-                            'https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&q=80&w=800'
-                          }
+                          src={resolveAssetUrl(order.productId?.images?.[0])}
                           alt="Crop"
                           className="w-12 h-12 rounded-xl object-cover shrink-0 border border-slate-200"
                         />

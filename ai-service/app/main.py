@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.config import AI_SERVICE_API_KEY, SERVICE_NAME, SERVICE_VERSION
+from app.config import AI_ALLOWED_ORIGINS, AI_SERVICE_API_KEY, SERVICE_NAME, SERVICE_VERSION
 from app.routes.price_prediction import router as price_prediction_router
 from app.schemas.matching import (
     MatchBuyersRequest,
@@ -17,7 +17,7 @@ app.include_router(price_prediction_router)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://127.0.0.1:5000", "http://localhost:5000"],
+    allow_origins=AI_ALLOWED_ORIGINS,
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )

@@ -22,8 +22,20 @@ const pricePredictionRoutes = require('./routes/pricePredictionRoutes');
 const profitIntelligenceRoutes = require('./routes/profitIntelligenceRoutes');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 const { apiLimiter } = require('./middleware/rateLimiter');
+const { sanitizeRequest } = require('./middleware/validationMiddleware');
+const { getJwtSecret } = require('./utils/jwt');
+const blockchainService = require('./services/blockchainService');
+const pricePredictionService = require('./services/pricePredictionService');
+
+// Validate security invariants immediately in production
+if (process.env.NODE_ENV === 'production') {
+  getJwtSecret();
+}
 
 const app = express();
+
+// Trust reverse proxy headers (Render / Railway / Nginx) for accurate rate-limiting IP
+app.set('trust proxy', 1);
 
 // Connect to MongoDB
 connectDB();
@@ -44,28 +56,55 @@ if (process.env.NODE_ENV === 'development') {
 app.use(express.json({ limit: '15mb' }));
 app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 
+// Protect against NoSQL operator & prototype pollution injection
+app.use(sanitizeRequest);
+
 // Cookie parser
 app.use(cookieParser());
 
 // Static uploads serving for uploaded product images
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-// CORS configuration
-const allowedOrigins = [
-  process.env.CLIENT_URL || 'http://localhost:5173',
-  'http://localhost:5173',
-  'http://127.0.0.1:5173'
-];
+// CORS configuration (supports comma-separated CLIENT_URLS + CLIENT_URL + localhost)
+const parseAllowedOrigins = () => {
+  const configured = [
+    process.env.CLIENT_URL,
+    ...(process.env.CLIENT_URLS ? process.env.CLIENT_URLS.split(',') : [])
+  ]
+    .map((origin) => (origin || '').trim().replace(/\/$/, ''))
+    .filter(Boolean);
+
+  return Array.from(
+    new Set([
+      ...configured,
+      'http://localhost:5173',
+      'http://127.0.0.1:5173'
+    ])
+  );
+};
+
+const allowedOrigins = parseAllowedOrigins();
+const allowVercelPreviews =
+  String(process.env.ALLOW_VERCEL_PREVIEWS || 'false').toLowerCase() === 'true';
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (like mobile apps, curl, Postman)
+      // Allow requests with no origin (curl, Postman, health monitors, mobile clients)
       if (!origin) return callback(null, true);
-      if (allowedOrigins.indexOf(origin) !== -1 || process.env.NODE_ENV !== 'production') {
+      const normalized = origin.trim().replace(/\/$/, '');
+      const isVercelPreview =
+        allowVercelPreviews && /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(normalized);
+      if (
+        allowedOrigins.includes(normalized) ||
+        isVercelPreview ||
+        process.env.NODE_ENV !== 'production'
+      ) {
         return callback(null, true);
       }
-      return callback(new Error('CORS policy: Not allowed by CORS'));
+      const corsErr = new Error(`CORS policy: Origin '${origin}' is not allowed`);
+      corsErr.statusCode = 403;
+      return callback(corsErr);
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -73,14 +112,24 @@ app.use(
   })
 );
 
-// Health check endpoint
-app.get('/api/health', (req, res) => {
-  res.status(200).json({
+// Health check endpoint (supports ?deep=true for full dependency readiness probe)
+app.get('/api/health', async (req, res) => {
+  const mongoose = require('mongoose');
+  const dbReadyStates = {
+    0: 'disconnected',
+    1: 'connected',
+    2: 'connecting',
+    3: 'disconnecting'
+  };
+
+  const payload = {
     status: 'healthy',
     timestamp: new Date().toISOString(),
     service: 'FARMlink AI API',
-    version: '7.0.0',
+    version: '8.0.0',
     environment: process.env.NODE_ENV || 'development',
+    uptimeSeconds: Math.round(process.uptime()),
+    database: dbReadyStates[mongoose.connection.readyState] || 'unknown',
     modules: [
       'Foundation & RBAC (V1)',
       'Farmer Marketplace (V2)',
@@ -89,9 +138,35 @@ app.get('/api/health', (req, res) => {
       'Integrated Logistics & Freight Transport Management (V4)',
       'AI-Powered Intelligent Buyer Matching Engine (V5)',
       'ML-Based Crop Price Prediction System (V6)',
-      'Smart Logistics Optimization & Farmer Profit Intelligence (V7)'
+      'Smart Logistics Optimization & Farmer Profit Intelligence (V7)',
+      'Final System Integration, Hardening & Production Config (V8)'
     ]
-  });
+  };
+
+  if (String(req.query.deep).toLowerCase() === 'true') {
+    const [aiStatus, chainStatus] = await Promise.all([
+      pricePredictionService.checkHealth().catch((e) => ({ available: false, error: e.message })),
+      blockchainService.isAvailable().catch((e) => ({ available: false, error: e.message }))
+    ]);
+    payload.subsystems = {
+      mongodb: {
+        connected: mongoose.connection.readyState === 1,
+        state: payload.database
+      },
+      aiService: {
+        available: Boolean(aiStatus?.available),
+        pricePredictionReady: Boolean(aiStatus?.modelLoaded || aiStatus?.pricePredictionReady)
+      },
+      blockchain: {
+        available: Boolean(chainStatus?.available),
+        enabled: chainStatus?.enabled !== false,
+        network: chainStatus?.network || null,
+        contractDeployed: Boolean(chainStatus?.contractDeployed)
+      }
+    };
+  }
+
+  return res.status(200).json(payload);
 });
 
 // Apply API rate limiting
@@ -121,7 +196,7 @@ const PORT = process.env.PORT || 5000;
 if (require.main === module) {
   const server = app.listen(PORT, () => {
     console.log(`===============================================`);
-    console.log(` FARMlink AI Server (v7.0) running in ${process.env.NODE_ENV || 'development'} mode`);
+    console.log(` FARMlink AI Server (v8.0.0) running in ${process.env.NODE_ENV || 'development'} mode`);
     console.log(` Port: ${PORT}`);
     console.log(` Health: http://localhost:${PORT}/api/health`);
     console.log(`===============================================`);

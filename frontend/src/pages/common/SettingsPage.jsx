@@ -13,14 +13,28 @@ import {
 } from 'lucide-react';
 
 export const SettingsPage = () => {
-  const { user, logout } = useAuth();
-  const [emailAlerts, setEmailAlerts] = useState(true);
-  const [smsAlerts, setSmsAlerts] = useState(true);
-  const [marketUpdates, setMarketUpdates] = useState(false);
+  const { user } = useAuth();
+  const [prefs, setPrefs] = useState(() => {
+    try {
+      const saved = localStorage.getItem('farmlink_prefs');
+      return saved ? JSON.parse(saved) : { emailAlerts: true, smsAlerts: true, marketUpdates: true };
+    } catch {
+      return { emailAlerts: true, smsAlerts: true, marketUpdates: true };
+    }
+  });
   const [savedNotice, setSavedNotice] = useState(false);
+
+  const emailAlerts = prefs.emailAlerts;
+  const smsAlerts = prefs.smsAlerts;
+  const marketUpdates = prefs.marketUpdates;
+
+  const setEmailAlerts = (val) => setPrefs((p) => ({ ...p, emailAlerts: val }));
+  const setSmsAlerts = (val) => setPrefs((p) => ({ ...p, smsAlerts: val }));
+  const setMarketUpdates = (val) => setPrefs((p) => ({ ...p, marketUpdates: val }));
 
   const handleSavePreferences = (e) => {
     e.preventDefault();
+    localStorage.setItem('farmlink_prefs', JSON.stringify(prefs));
     setSavedNotice(true);
     setTimeout(() => setSavedNotice(false), 3000);
   };
@@ -138,9 +152,9 @@ export const SettingsPage = () => {
 
       {/* Version & Info Card */}
       <div className="bg-slate-50 rounded-3xl p-6 border border-slate-200 text-xs text-slate-600 space-y-2">
-        <p className="font-bold text-slate-900">FARMlink AI – System Release Version 1.0.0</p>
+        <p className="font-bold text-slate-900">FARMlink AI – System Release Version 8.0.0</p>
         <p>
-          Architecture: Node.js, Express, MongoDB Atlas, Mongoose, React, Vite, Tailwind CSS. Role-based routing active.
+          Architecture: Node.js, Express, MongoDB Atlas, React, Vite, Python FastAPI (Scikit-learn), OpenStreetMap OSRM, and Solidity Hardhat Audit Registry.
         </p>
         <p className="text-[11px] text-slate-400">
           Logged in as: {user?.email} ({user?.role?.toUpperCase()})

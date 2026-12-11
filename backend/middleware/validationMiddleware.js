@@ -7,6 +7,53 @@ const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const phoneRegex = /^(\+?\d{1,4}[- ]?)?\d{10}$/;
 
 /**
+ * Escape user input before building Mongo RegExp queries (prevents ReDoS / invalid pattern errors)
+ */
+const escapeRegex = (str = '') => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Recursively strips MongoDB operator keys ($) and prototype-pollution keys
+ */
+const sanitizeValue = (value) => {
+  if (Array.isArray(value)) {
+    return value.map(sanitizeValue);
+  }
+  if (value && typeof value === 'object') {
+    const clean = {};
+    for (const [key, val] of Object.entries(value)) {
+      if (
+        key.startsWith('$') ||
+        key.includes('.') ||
+        key === '__proto__' ||
+        key === 'constructor' ||
+        key === 'prototype'
+      ) {
+        continue;
+      }
+      clean[key] = sanitizeValue(val);
+    }
+    return clean;
+  }
+  return value;
+};
+
+/**
+ * Express middleware to protect against NoSQL operator & prototype pollution injection
+ */
+const sanitizeRequest = (req, res, next) => {
+  if (req.body && typeof req.body === 'object') {
+    req.body = sanitizeValue(req.body);
+  }
+  if (req.query && typeof req.query === 'object') {
+    req.query = sanitizeValue(req.query);
+  }
+  if (req.params && typeof req.params === 'object') {
+    req.params = sanitizeValue(req.params);
+  }
+  next();
+};
+
+/**
  * Validate registration input
  */
 const validateRegister = (req, res, next) => {
@@ -28,21 +75,21 @@ const validateRegister = (req, res, next) => {
     errors.fullName = 'Full name is required (minimum 2 characters)';
   }
 
-  if (!email || !emailRegex.test(email.trim())) {
+  if (!email || typeof email !== 'string' || !emailRegex.test(email.trim())) {
     errors.email = 'A valid email address is required';
   }
 
-  if (!phone || !phoneRegex.test(phone.replace(/[\s-]/g, ''))) {
+  if (!phone || typeof phone !== 'string' || !phoneRegex.test(phone.replace(/[\s-]/g, ''))) {
     errors.phone = 'A valid 10-digit mobile number is required';
   }
 
-  if (!password || password.length < 8) {
+  if (!password || typeof password !== 'string' || password.length < 8) {
     errors.password = 'Password must be at least 8 characters long';
   } else if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(password)) {
     errors.password = 'Password must contain at least one uppercase letter, one lowercase letter, and one number';
   }
 
-  if (!confirmPassword) {
+  if (!confirmPassword || typeof confirmPassword !== 'string') {
     errors.confirmPassword = 'Password confirmation is required';
   } else if (password !== confirmPassword) {
     errors.confirmPassword = 'Passwords do not match';
@@ -50,7 +97,7 @@ const validateRegister = (req, res, next) => {
 
   // Strictly disallow 'admin' in public registration
   const allowedPublicRoles = ['farmer', 'buyer', 'transporter'];
-  if (!role || !allowedPublicRoles.includes(role.toLowerCase())) {
+  if (!role || typeof role !== 'string' || !allowedPublicRoles.includes(role.toLowerCase())) {
     errors.role = 'Role must be one of: farmer, buyer, or transporter';
   }
 
@@ -82,11 +129,11 @@ const validateLogin = (req, res, next) => {
   const { email, password } = req.body;
   const errors = {};
 
-  if (!email || !emailRegex.test(email.trim())) {
+  if (!email || typeof email !== 'string' || !emailRegex.test(email.trim())) {
     errors.email = 'A valid email address is required';
   }
 
-  if (!password || password.trim().length === 0) {
+  if (!password || typeof password !== 'string' || password.trim().length === 0) {
     errors.password = 'Password is required';
   }
 
@@ -266,6 +313,8 @@ const validateStatusUpdate = (req, res, next) => {
 };
 
 module.exports = {
+  escapeRegex,
+  sanitizeRequest,
   validateRegister,
   validateLogin,
   validateProfileUpdate,

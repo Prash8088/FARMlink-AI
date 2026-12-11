@@ -28,5 +28,13 @@ PRICE_METADATA_PATH = Path(
 )
 
 AI_SERVICE_API_KEY = os.getenv("AI_SERVICE_API_KEY", "").strip()
+AI_ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv(
+        "AI_ALLOWED_ORIGINS",
+        "http://127.0.0.1:5000,http://localhost:5000",
+    ).split(",")
+    if origin.strip()
+]
 SERVICE_NAME = "FARMlink AI Intelligence Engine"
-SERVICE_VERSION = "6.0.0"
+SERVICE_VERSION = os.getenv("AI_SERVICE_VERSION", "8.0.0")
