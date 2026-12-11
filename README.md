@@ -1,5 +1,5 @@
 # FARMlink AI – Intelligent Agricultural Marketplace
-## Version 6.0: Machine Learning-Based Crop Price Prediction System
+## Version 7.0: Smart Logistics Optimization & Farmer Profit Intelligence
 
 [![Node.js](https://img.shields.io/badge/Node.js-20.x-green.svg)](https://nodejs.org/)
 [![Express.js](https://img.shields.io/badge/Express-4.21-lightgrey.svg)](https://expressjs.com/)
@@ -15,7 +15,7 @@
 [![React](https://img.shields.io/badge/React-18.3-blue.svg)](https://react.dev/)
 [![TailwindCSS](https://img.shields.io/badge/Tailwind-3.4-teal.svg)](https://tailwindcss.com/)
 [![Vite](https://img.shields.io/badge/Vite-6.0-purple.svg)](https://vitejs.dev/)
-[![Version](https://img.shields.io/badge/FARMlink%20AI-v6.0.0-emerald.svg)](https://github.com)
+[![Version](https://img.shields.io/badge/FARMlink%20AI-v7.0.0-emerald.svg)](https://github.com)
 
 ---
 
@@ -31,7 +31,8 @@ By eliminating predatory middlemen, FARMlink AI restores price transparency, gua
 - **Version 3.5 (Completed)**: **Blockchain-Based Tamper-Evident Order Records** — introduces an immutable cryptographic audit layer using Ethereum / EVM smart contracts (`FarmLinkOrderRegistry.sol`), RFC 8785 deterministic JSON canonicalization, Keccak-256 hash chains, resilient outbox-pattern event recording, and on-demand cryptographic integrity verification.
 - **Version 4.0 (Completed)**: **Integrated Transportation & Logistics Management** — connects verified carriers with confirmed farm transactions, supports multi-vehicle fleet specifications, capacity-constrained matching, competitive transporter quotations, sequential transit tracking with road curvature estimation, OpenStreetMap/Leaflet visualization, and blockchain-audited logistics waybills.
 - **Version 5.0 (Completed)**: **AI-Powered Intelligent Buyer Matching Engine** — isolated **Python FastAPI + Scikit-learn** (`GradientBoostingClassifier`) ML microservice paired with Node.js feature orchestration (`BuyerPreference`, `BuyerMatchLog`, unit normalization to quintals, geodesic/OSRM proximity scoring, deterministic fallback, and explainable match reasons) to rank top buyers for farmer produce and top crops for commercial buyers.
-- **Version 6.0 (Active & Complete)**: **ML-Based Crop Price Prediction System** — leakage-free **Per-Crop `HistGradientBoostingRegressor` (L1 Median + Conformal Q10/Q90 Uncertainty Intervals)** trained on **46,499** supervised weekly observations from `2002–2025` (derived from `256,345` cleaned Karnataka AGMARKNET daily records spanning **Tomato, Onion, and Potato** across **49 crop-market pairs**), paired with Node `/api/price-prediction/*` gateway APIs, historical vs. forecast SVG visualization, unit-gated gross revenue estimator, Karnataka mandi comparison, and explicit data freshness/provenance disclosures.
+- **Version 6.0 (Completed)**: **ML-Based Crop Price Prediction System** — leakage-free **Per-Crop `HistGradientBoostingRegressor` (L1 Median + Conformal Q10/Q90 Uncertainty Intervals)** trained on **46,499** supervised weekly observations from `2002–2025` (derived from `256,345` cleaned Karnataka AGMARKNET daily records spanning **Tomato, Onion, and Potato** across **49 crop-market pairs**), paired with Node `/api/price-prediction/*` gateway APIs, historical vs. forecast SVG visualization, unit-gated gross revenue estimator, Karnataka mandi comparison, and explicit data freshness/provenance disclosures.
+- **Version 7.0 (Active & Complete)**: **Smart Logistics Optimization & Farmer Profit Intelligence** — unified deterministic decision-support module combining V6.1 market forecasts with V4 route distances (`OSRM` / Karnataka district/mandi road curvature estimation), payload-constrained transporter selection, unit-normalized net-profit ranking, Leaflet route visualization, opt-in `ProfitAnalysisLog` snapshot history, and resilient offline fallback (`V7_ARCHITECTURE.md`).
 
 ---
 
@@ -743,44 +744,70 @@ Python FastAPI Microservice (/api/v1/price-prediction/*)
 
 ---
 
+### 7.7 Version 7.0 Smart Logistics Optimization & Farmer Profit Intelligence
+
+See [V7_ARCHITECTURE.md](V7_ARCHITECTURE.md) for the complete mathematical methodology, unit conversions, and strict distinction between **Historical Market Price**, **Predicted Market Price**, **Actual Transporter Quotation**, **Estimated Transport Expense**, **Confirmed Expense**, **Estimated Net Profit**, and **Actual Realized Profit**.
+
+#### Core Capabilities (`/dashboard/farmer/profit-intelligence`)
+1. **Farmer Profit Calculator**: Unit-normalized (`kg`, `quintal`, `ton`) revenue minus transport, loading, and other recorded expenses. Never silently treats missing transport cost as `₹0`.
+2. **Intelligent Market Profit Comparison**: Compares Karnataka mandis strictly by Estimated Net Profit after freight and recorded costs rather than raw headline selling price alone.
+3. **Smart Transporter Selection**: Screens actual V4 `TransportQuotation` bids and registered `TransporterProfile` fleets by payload capacity, availability, vehicle/refrigeration fit, route distance, and lowest valid cost.
+4. **Logistics Optimization Engine**: Deterministically ranks feasible `(Market × Transporter)` plans with OSRM/verified Leaflet map visualization (`TransportRouteMap.jsx`) and plain-English recommendation explanations.
+
+#### L. Profit Intelligence APIs (`/api/profit-intelligence`)
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `GET` | `/api/profit-intelligence/health` | Authenticated | Check Node optimizer, routing & FastAPI V6 readiness |
+| `GET` | `/api/profit-intelligence/context` | Farmer / Admin | Retrieve farmer active listings, orders & transport requests |
+| `POST` | `/api/profit-intelligence/calculate` | Farmer / Admin | Compute unit-normalized profit breakdown (+ opt-in save) |
+| `POST` | `/api/profit-intelligence/compare-markets` | Farmer / Admin | Compare eligible Karnataka markets by estimated net profit |
+| `POST` | `/api/profit-intelligence/compare-transporters` | Farmer / Admin | Screen eligible vs capacity/availability-mismatched carriers |
+| `POST` | `/api/profit-intelligence/optimize` | Farmer / Admin | Joint Market × Transporter net-profit optimization & route geometry |
+| `GET` / `DELETE` | `/api/profit-intelligence/history` (`/:id`) | Owning Farmer / Admin | View or delete saved profit intelligence snapshots (ownership guarded) |
+
+---
+
 ### 8. Automated Testing & Verification
 
-FARMlink AI features an automated test suite across all 8 modules (Python FastAPI + Solidity Hardhat + Frontend logic + 7 Node.js API suites):
+FARMlink AI features an automated test suite across all 9 modules (Python FastAPI + Solidity Hardhat + Frontend logic + 8 Node.js API suites):
 
 ```bash
-# 1. Run Version 5.0 & 6.0 FastAPI ML Microservice Unit Tests (10 Tests)
+# 1. Run Version 7.0 Logistics Optimization & Profit Intelligence Tests (12 Tests)
+node backend/scripts/testProfitIntelligenceApis.js
+
+# 2. Run Version 5.0 & 6.0 FastAPI ML Microservice Unit Tests (10 Tests)
 PYTHONPATH=ai-service ai-service\.venv\Scripts\python.exe -m pytest ai-service\tests -v
 
-# 2. Run Version 6.0 End-to-End Price Prediction Backend Tests (9 Tests)
+# 3. Run Version 6.0 End-to-End Price Prediction Backend Tests (9 Tests)
 node backend/scripts/testPricePredictionApis.js
 
-# 3. Run Version 6.0 Frontend Revenue Estimator Checks & Vite Build (4 Assertions + Build)
+# 4. Run Version 6.0 Frontend Revenue Estimator Checks & Vite Build (4 Assertions + Build)
 cd frontend && node scripts/testV6FrontendLogic.mjs && npm run build
 
-# 4. Run Version 5.0 End-to-End AI Buyer Matching API Tests (8 Tests)
+# 5. Run Version 5.0 End-to-End AI Buyer Matching API Tests (8 Tests)
 node backend/scripts/testMatchingApis.js
 
-# 5. Run Version 4.0 Logistics & Freight Management Tests (18 Tests)
+# 6. Run Version 4.0 Logistics & Freight Management Tests (18 Tests)
 node backend/scripts/testLogisticsApis.js
 
-# 6. Run Hardhat Smart Contract Unit & Integration Tests (19 Tests)
+# 7. Run Hardhat Smart Contract Unit & Integration Tests (19 Tests)
 cd blockchain
 npx hardhat test
 
-# 7. Run Version 3.5 Blockchain Audit & Tamper-Detection Tests (14 Tests)
+# 8. Run Version 3.5 Blockchain Audit & Tamper-Detection Tests (14 Tests)
 node backend/scripts/testBlockchainAudit.js
 
-# 8. Run Version 3 Buyer Marketplace, Negotiation & Atomic Stock Tests (20 Tests)
+# 9. Run Version 3 Buyer Marketplace, Negotiation & Atomic Stock Tests (20 Tests)
 node backend/scripts/testV3OrdersApis.js
 
-# 9. Run Version 2 Farmer Marketplace & Stock Tests (17 Tests)
+# 10. Run Version 2 Farmer Marketplace & Stock Tests (17 Tests)
 node backend/scripts/testMarketplaceApis.js
 
-# 10. Run Version 1 Foundation, Auth & RBAC Tests (14 Tests)
+# 11. Run Version 1 Foundation, Auth & RBAC Tests (14 Tests)
 node backend/scripts/testApis.js
 ```
 
-All **133 automated checks** run and pass with a **100% success rate**.
+All **145 automated checks** run and pass with a **100% success rate**.
 
 ---
 

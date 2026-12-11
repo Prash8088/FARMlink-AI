@@ -41,6 +41,7 @@ import { BuyerOrdersPage } from '../pages/buyer/BuyerOrdersPage';
 import { FarmerOrdersPage } from '../pages/farmer/FarmerOrdersPage';
 import { FarmerBuyerMatchingPage } from '../pages/farmer/FarmerBuyerMatchingPage';
 import { FarmerPricePredictionPage } from '../pages/farmer/FarmerPricePredictionPage';
+import { FarmerProfitIntelligencePage } from '../pages/farmer/FarmerProfitIntelligencePage';
 import { AdminOrdersPage } from '../pages/admin/AdminOrdersPage';
 import { AdminLogisticsPage } from '../pages/admin/AdminLogisticsPage';
 
@@ -158,6 +159,14 @@ export const AppRoutes = () => {
           element={
             <ProtectedRoute allowedRoles={['farmer', 'admin']}>
               <FarmerPricePredictionPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/dashboard/farmer/profit-intelligence"
+          element={
+            <ProtectedRoute allowedRoles={['farmer', 'admin']}>
+              <FarmerProfitIntelligencePage />
             </ProtectedRoute>
           }
         />

@@ -76,7 +76,7 @@ export const FarmerDashboard = () => {
         <div className="relative z-10 max-w-2xl">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-900/60 text-emerald-200 border border-emerald-500/30 text-xs font-semibold uppercase tracking-wider mb-3">
             <Sprout className="w-3.5 h-3.5 text-emerald-300" />
-            <span>Farmer Operations, AI Forecasting & Matching Console • Version 6.0</span>
+            <span>Farmer Operations, Profit Optimizer & AI Console • Version 7.0</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
             Namaste, {user?.fullName || 'Farmer'}!
@@ -123,6 +123,13 @@ export const FarmerDashboard = () => {
             >
               <TrendingUp className="w-3.5 h-3.5 text-amber-300" />
               Crop Price Forecast
+            </Link>
+            <Link
+              to="/dashboard/farmer/profit-intelligence"
+              className="px-4 py-2 bg-emerald-400 text-slate-950 hover:bg-emerald-300 font-bold rounded-xl transition-colors shadow-sm inline-flex items-center gap-1.5"
+            >
+              <IndianRupee className="w-3.5 h-3.5" />
+              Profit & Logistics Optimizer
             </Link>
           </div>
         </div>
