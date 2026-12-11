@@ -1,0 +1,4 @@
+Commodity,train_samples,val_samples,test_samples,model_test_mae,naive_test_mae,model_test_rmse,naive_test_rmse,model_test_r2,naive_test_r2,model_test_smape,naive_test_smape,conformal_80_coverage_test_pct
+Onion,10270,1968,1929,242.83,234.49,473.56,490.46,0.8008,0.7863,11.4,11.2,84.81
+Potato,8497,1686,1735,182.59,184.36,297.51,314.46,0.7483,0.7188,9.8,9.95,81.33
+Tomato,13756,3280,3280,417.96,426.77,714.94,751.04,0.7801,0.7574,21.61,21.97,75.24

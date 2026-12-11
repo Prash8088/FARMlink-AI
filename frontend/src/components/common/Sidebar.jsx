@@ -40,7 +40,8 @@ export const Sidebar = () => {
         return [
           { label: 'Overview', path: '/dashboard/farmer', icon: LayoutDashboard },
           { label: 'Produce Listings', path: '/dashboard/farmer/products', icon: Package, badge: 'Catalog' },
-          { label: 'AI Buyer Matching', path: '/dashboard/farmer/matching', icon: TrendingUp, badge: 'V5 AI' },
+          { label: 'AI Price Forecast', path: '/dashboard/farmer/price-prediction', icon: TrendingUp, badge: 'V6 ML' },
+          { label: 'AI Buyer Matching', path: '/dashboard/farmer/matching', icon: Layers, badge: 'V5 AI' },
           { label: 'Incoming Orders', path: '/dashboard/farmer/orders', icon: Inbox, badge: 'V3 Live' },
           { label: 'Transport & Freight', path: '/dashboard/farmer/logistics', icon: Truck, badge: 'V4 Live' },
           { label: 'Farm Profile', path: '/profile', icon: Tractor },

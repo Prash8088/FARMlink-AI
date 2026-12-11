@@ -25,6 +25,8 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 ai-service/.venv/
+ai-service/data/
+*.parquet
 
 # Logs
 logs/

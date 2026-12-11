@@ -2,6 +2,7 @@ from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import AI_SERVICE_API_KEY, SERVICE_NAME, SERVICE_VERSION
+from app.routes.price_prediction import router as price_prediction_router
 from app.schemas.matching import (
     MatchBuyersRequest,
     MatchProductsRequest,
@@ -12,6 +13,7 @@ from app.services.scorer import scorer_instance
 from app.services.trainer import train_and_persist_model
 
 app = FastAPI(title=SERVICE_NAME, version=SERVICE_VERSION)
+app.include_router(price_prediction_router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -28,12 +30,14 @@ def verify_service_key(x_ai_service_key: str | None) -> None:
 
 @app.get("/health")
 def health_check():
+    from app.services.price_predictor import price_predictor_instance
     return {
         "status": "healthy",
         "service": SERVICE_NAME,
         "version": SERVICE_VERSION,
         "modelLoaded": scorer_instance.model is not None,
         "modelMetadata": scorer_instance.metadata,
+        "pricePredictionReady": price_predictor_instance.is_ready,
     }
 
 

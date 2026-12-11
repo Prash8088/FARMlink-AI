@@ -1,0 +1,17 @@
+model,split,train_seconds,count,mae,rmse,r2,mape,smape
+Naive_LastObs,val,0.0,6934,276.11,675.53,0.6531,16.87,15.57
+Naive_LastObs,test,0.0,6944,312.79,598.3,0.7629,19.76,15.98
+Naive_Seasonal52w,val,0.0,6934,904.57,1538.45,-0.7993,60.83,51.66
+Naive_Seasonal52w,test,0.0,6944,1081.42,1672.91,-0.8541,67.88,52.75
+Ridge_LogRatio,val,0.13,6934,279.06,605.83,0.721,16.35,16.03
+Ridge_LogRatio,test,0.13,6944,329.11,613.67,0.7505,19.64,16.51
+RandomForest_LogRatio,val,24.55,6934,275.94,622.54,0.7054,16.28,15.92
+RandomForest_LogRatio,test,24.55,6944,317.77,579.28,0.7777,18.85,16.03
+GradientBoosting_LogRatio,val,77.69,6934,273.65,614.27,0.7132,16.0,15.71
+GradientBoosting_LogRatio,test,77.69,6944,315.84,570.47,0.7844,18.87,15.97
+HistGBR_Global_L2,val,3.43,6934,279.0,629.26,0.699,16.33,16.05
+HistGBR_Global_L2,test,3.43,6944,317.99,573.83,0.7819,19.03,16.1
+HistGBR_Global_L1,val,4.5,6934,268.31,635.83,0.6927,16.1,15.38
+HistGBR_Global_L1,test,4.5,6944,312.79,571.88,0.7833,19.1,15.86
+HistGBR_PerCrop_L1 (Selected),val,14.9,6934,270.52,642.37,0.6863,16.15,15.55
+HistGBR_PerCrop_L1 (Selected),test,14.9,6944,310.5,570.83,0.7841,18.83,15.82

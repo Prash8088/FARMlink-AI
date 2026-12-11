@@ -1,12 +1,12 @@
 # FARMlink AI – Intelligent Agricultural Marketplace
-## Version 5.0: AI-Powered Intelligent Buyer Matching Engine
+## Version 6.0: Machine Learning-Based Crop Price Prediction System
 
 [![Node.js](https://img.shields.io/badge/Node.js-20.x-green.svg)](https://nodejs.org/)
 [![Express.js](https://img.shields.io/badge/Express-4.21-lightgrey.svg)](https://expressjs.com/)
 [![MongoDB](https://img.shields.io/badge/MongoDB-Atlas%20%2F%20Local-green.svg)](https://www.mongodb.com/)
 [![Python](https://img.shields.io/badge/Python-3.12-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-teal.svg)](https://fastapi.tiangolo.com/)
-[![Scikit-Learn](https://img.shields.io/badge/Scikit--Learn-ML%20GBRT-orange.svg)](https://scikit-learn.org/)
+[![Scikit-Learn](https://img.shields.io/badge/Scikit--Learn-HistGBR%20%2B%20Conformal-orange.svg)](https://scikit-learn.org/)
 [![Solidity](https://img.shields.io/badge/Solidity-0.8.20-blue.svg)](https://soliditylang.org/)
 [![Hardhat](https://img.shields.io/badge/Hardhat-2.22-yellow.svg)](https://hardhat.org/)
 [![Ethers.js](https://img.shields.io/badge/Ethers.js-6.13-navy.svg)](https://docs.ethers.org/)
@@ -15,7 +15,7 @@
 [![React](https://img.shields.io/badge/React-18.3-blue.svg)](https://react.dev/)
 [![TailwindCSS](https://img.shields.io/badge/Tailwind-3.4-teal.svg)](https://tailwindcss.com/)
 [![Vite](https://img.shields.io/badge/Vite-6.0-purple.svg)](https://vitejs.dev/)
-[![Version](https://img.shields.io/badge/FARMlink%20AI-v5.0.0-emerald.svg)](https://github.com)
+[![Version](https://img.shields.io/badge/FARMlink%20AI-v6.0.0-emerald.svg)](https://github.com)
 
 ---
 
@@ -30,7 +30,8 @@ By eliminating predatory middlemen, FARMlink AI restores price transparency, gua
 - **Version 3 (Completed)**: **Buyer Marketplace, Price Negotiation & Order Management** — enables buyers to discover active produce, submit purchase requests, engage in structured bidirectional price/quantity negotiations with farmers, review complete audit trails, and confirm orders with **atomic stock reservation** and automatic restoration upon cancellation.
 - **Version 3.5 (Completed)**: **Blockchain-Based Tamper-Evident Order Records** — introduces an immutable cryptographic audit layer using Ethereum / EVM smart contracts (`FarmLinkOrderRegistry.sol`), RFC 8785 deterministic JSON canonicalization, Keccak-256 hash chains, resilient outbox-pattern event recording, and on-demand cryptographic integrity verification.
 - **Version 4.0 (Completed)**: **Integrated Transportation & Logistics Management** — connects verified carriers with confirmed farm transactions, supports multi-vehicle fleet specifications, capacity-constrained matching, competitive transporter quotations, sequential transit tracking with road curvature estimation, OpenStreetMap/Leaflet visualization, and blockchain-audited logistics waybills.
-- **Version 5.0 (Active & Complete)**: **AI-Powered Intelligent Buyer Matching Engine** — isolated **Python FastAPI + Scikit-learn** (`GradientBoostingClassifier`) ML microservice paired with Node.js feature orchestration (`BuyerPreference`, `BuyerMatchLog`, unit normalization to quintals, geodesic/OSRM proximity scoring, deterministic fallback, and explainable match reasons) to rank top buyers for farmer produce and top crops for commercial buyers.
+- **Version 5.0 (Completed)**: **AI-Powered Intelligent Buyer Matching Engine** — isolated **Python FastAPI + Scikit-learn** (`GradientBoostingClassifier`) ML microservice paired with Node.js feature orchestration (`BuyerPreference`, `BuyerMatchLog`, unit normalization to quintals, geodesic/OSRM proximity scoring, deterministic fallback, and explainable match reasons) to rank top buyers for farmer produce and top crops for commercial buyers.
+- **Version 6.0 (Active & Complete)**: **ML-Based Crop Price Prediction System** — leakage-free **Per-Crop `HistGradientBoostingRegressor` (L1 Median + Conformal Q10/Q90 Uncertainty Intervals)** trained on **46,499** supervised weekly observations from `2002–2025` (derived from `256,345` cleaned Karnataka AGMARKNET daily records spanning **Tomato, Onion, and Potato** across **49 crop-market pairs**), paired with Node `/api/price-prediction/*` gateway APIs, historical vs. forecast SVG visualization, unit-gated gross revenue estimator, Karnataka mandi comparison, and explicit data freshness/provenance disclosures.
 
 ---
 
@@ -38,9 +39,8 @@ By eliminating predatory middlemen, FARMlink AI restores price transparency, gua
 
 - **AI & Machine Learning Microservice (`ai-service/`)**:
   - Python 3.12 + **FastAPI** + Uvicorn ASGI server
-  - **Scikit-learn** (`GradientBoostingClassifier`), **Pandas**, **NumPy**, **Joblib**, **Pydantic v2**
-  - 11-feature compatibility vector combining structured `BuyerPreference` constraints, `Order` historical affinity/completion behavior, crop keyword Jaccard similarity, normalized `₹/quintal` pricing, and geodesic delivery proximity
-  - Resilient Node.js deterministic heuristic fallback if FastAPI is offline
+  - **V5.0 Buyer Matching**: **Scikit-learn** `GradientBoostingClassifier`, Pandas, NumPy, Joblib, Pydantic v2 with 11-feature compatibility vector and deterministic Node.js heuristic fallback
+  - **V6.0 Crop Price Prediction**: Per-crop **Scikit-learn** `HistGradientBoostingRegressor` (L1 median point forecast on log-ratio `log(target_price / current_price)` + `quantile=0.10/0.90` conformal intervals), strictly causal lag/rolling/seasonal feature pipeline (`price_features.py`), trained & evaluated chronologically on real Karnataka AGMARKNET Parquet datasets (`ai-service/data/processed/`)
 
 - **Smart Contracts & Blockchain**:
   - Solidity `0.8.20` with optimizer enabled
@@ -691,40 +691,94 @@ OrderAuditSchema.index({ orderId: 1, sequence: 1 }, { unique: true });
 }
 ```
 
+### 7.6 Version 6.0 Crop Price Prediction System
+
+#### Architecture Overview
+```
+React Frontend (/dashboard/farmer/price-prediction & FarmerDashboard Widget)
+   │ Axios JWT + Cookies
+   ▼
+Node.js Express Gateway (/api/price-prediction/*) [auth + role RBAC + TTL cache + sanitized 503 handling]
+   │ REST JSON (AI_SERVICE_URL, x-ai-service-key)
+   ▼
+Python FastAPI Microservice (/api/v1/price-prediction/*)
+   ├── CropPricePredictor (resilient artifact loader + in-memory weekly Parquet history)
+   ├── price_features.py (strictly causal lag, rolling, volatility & seasonal transforms)
+   └── Persisted Models (ai-service/models/price_prediction/price_models_v6.joblib + metadata JSON)
+```
+
+#### Dataset Provenance & Limitations
+- **Source**: Extracted Karnataka subset of `DHIVAKARNAIDUSUNKARI/mandi-india-daily-prices-2001-2026` (HuggingFace third-party compilation attributed to AGMARKNET / data.gov.in under GODL-India license; verify downstream redistribution terms before commercial redistribution).
+- **Coverage**: `256,345` cleaned Karnataka daily aggregates (`2001-01-10` to `2026-04-18`), `46,940` high-volume weekly market observations (`>= 2,000` records per crop-market pair, ending `2025-11-03`), and `46,499` supervised feature rows across **49 crop-market combinations** (**Onion**: 14 markets, **Potato**: 12 markets, **Tomato**: 23 markets).
+- **Important Data Caveats**:
+  1. **Not a live mandi feed**: Historical dataset stops on `2026-04-18` overall (`2025-11-03` for the 49 high-volume weekly mandis). The UI and API always display explicit data-freshness warnings.
+  2. **No arrivals quantity column**: Weekly prices are unweighted median modal prices, not volume-weighted averages.
+  3. **Price unit verification**: Source Parquet schema omits an explicit unit column. AGMARKNET wholesale rates follow **INR per Quintal (100 kg)** (consistent with Karnataka median values of ₹800–₹1,100), so `priceUnitConfirmedInDatasetSchema` is `false` and the gross revenue calculator requires explicit user unit confirmation.
+  4. **Variable reporting gaps**: Target represents the *next observed market week* (mean gap: `8.39d` Onion, `8.49d` Potato, `9.02d` Tomato; `93.66%` occur at `7 days`). Predictions report `expectedObservationGapDays` alongside horizon labels (`7d`, `14d`, `21d`).
+  5. **Suspect historical outliers preserved**: Source `REVIEW_SUSPECT_SPIKE` weeks remain flagged rather than silently deleted.
+
+#### Chronological Model Selection & Evaluation (Strict Date Splits)
+- **Train Split**: Earliest 70% (`target_date <= 2019-01-14`, `32,523` rows)
+- **Validation Split**: Next 15% (`Week_Start > 2019-01-14` & `target_date <= 2022-03-21`, `6,934` rows)
+- **Held-Out Test Split**: Latest 15% (`Week_Start > 2022-03-21`, `6,944` rows)
+- **Selected Model**: `HistGBR_PerCrop_L1` (`HistGradientBoostingRegressor(loss='absolute_error')` on log-ratio `log(target_price / current_price)` + Conformal Q10/Q90 quantile intervals):
+  - **Overall Test (Next Market Week)**: MAE **₹310.50**, RMSE **₹570.83**, R² **0.7841**, MAPE **18.83%**, SMAPE **15.82%** (beats `Naive_LastObs` MAE ₹312.79 / RMSE ₹598.30 / R² 0.7629 / MAPE 19.76% / SMAPE 15.98%).
+  - **Empirical 80% Conformal Interval Test Coverage**: **79.42%** overall (`80.47%` on `1–7 day` transitions).
+  - **Multi-Step Horizons**: Step 2 (`~14d`) Test RMSE **₹761.67** vs Naive `₹848.64`; Step 3 (`~21d`) Test RMSE **₹880.67** vs Naive `₹1050.29`. Arbitrary horizons outside validated `(7, 14, 21)` return HTTP `422`.
+
+#### K. Crop Price Prediction APIs (`/api/price-prediction`)
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `GET` | `/api/price-prediction/health` | Authenticated | FastAPI V6 model readiness & provenance health |
+| `GET` | `/api/price-prediction/markets` | Farmer / Buyer / Admin | List 49 supported Karnataka markets & readiness tiers |
+| `GET` | `/api/price-prediction/history` | Farmer / Buyer / Admin | Weekly historical modal/min/max series with review flags |
+| `POST` | `/api/price-prediction/predict` | Farmer / Buyer / Admin | Generate point forecast, 80% empirical range & reliability |
+| `GET` | `/api/price-prediction/compare-markets` | Farmer / Buyer / Admin | Compare latest & predicted rates across Karnataka mandis |
+| `GET` | `/api/price-prediction/metrics` | Farmer / Buyer / Admin | Expose chronological validation & gap-bucket metrics |
+| `POST` | `/api/price-prediction/admin/retrain` | Admin only | Retrain models from processed Parquet files & reload cache |
+
+> Detailed AI service training, schema, and curl examples are documented in `ai-service/README.md`.
+
 ---
 
 ### 8. Automated Testing & Verification
 
-FARMlink AI features an automated test suite across all 7 modules (Python FastAPI + Solidity Hardhat + 6 Node.js API suites):
+FARMlink AI features an automated test suite across all 8 modules (Python FastAPI + Solidity Hardhat + Frontend logic + 7 Node.js API suites):
 
 ```bash
-# 1. Run Version 5.0 FastAPI ML Microservice Unit Tests (4 Tests)
+# 1. Run Version 5.0 & 6.0 FastAPI ML Microservice Unit Tests (10 Tests)
 PYTHONPATH=ai-service ai-service\.venv\Scripts\python.exe -m pytest ai-service\tests -v
 
-# 2. Run Version 5.0 End-to-End AI Buyer Matching API Tests (8 Tests)
+# 2. Run Version 6.0 End-to-End Price Prediction Backend Tests (9 Tests)
+node backend/scripts/testPricePredictionApis.js
+
+# 3. Run Version 6.0 Frontend Revenue Estimator Checks & Vite Build (4 Assertions + Build)
+cd frontend && node scripts/testV6FrontendLogic.mjs && npm run build
+
+# 4. Run Version 5.0 End-to-End AI Buyer Matching API Tests (8 Tests)
 node backend/scripts/testMatchingApis.js
 
-# 3. Run Version 4.0 Logistics & Freight Management Tests (18 Tests)
+# 5. Run Version 4.0 Logistics & Freight Management Tests (18 Tests)
 node backend/scripts/testLogisticsApis.js
 
-# 4. Run Hardhat Smart Contract Unit & Integration Tests (19 Tests)
+# 6. Run Hardhat Smart Contract Unit & Integration Tests (19 Tests)
 cd blockchain
 npx hardhat test
 
-# 5. Run Version 3.5 Blockchain Audit & Tamper-Detection Tests (14 Tests)
+# 7. Run Version 3.5 Blockchain Audit & Tamper-Detection Tests (14 Tests)
 node backend/scripts/testBlockchainAudit.js
 
-# 6. Run Version 3 Buyer Marketplace, Negotiation & Atomic Stock Tests (20 Tests)
+# 8. Run Version 3 Buyer Marketplace, Negotiation & Atomic Stock Tests (20 Tests)
 node backend/scripts/testV3OrdersApis.js
 
-# 7. Run Version 2 Farmer Marketplace & Stock Tests (17 Tests)
+# 9. Run Version 2 Farmer Marketplace & Stock Tests (17 Tests)
 node backend/scripts/testMarketplaceApis.js
 
-# 8. Run Version 1 Foundation, Auth & RBAC Tests (14 Tests)
+# 10. Run Version 1 Foundation, Auth & RBAC Tests (14 Tests)
 node backend/scripts/testApis.js
 ```
 
-All **114 automated test scenarios** run and pass with a **100% success rate**.
+All **133 automated checks** run and pass with a **100% success rate**.
 
 ---
 

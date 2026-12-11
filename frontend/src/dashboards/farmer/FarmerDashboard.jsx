@@ -6,6 +6,7 @@ import { orderService } from '../../services/orderService';
 import { StatCard } from '../../components/common/StatCard';
 import { formatDate, formatCurrency } from '../../utils/formatters';
 import { ORDER_STATUS_CONFIG } from '../../utils/constants';
+import { AiPricePredictionWidget } from '../../components/pricePrediction/AiPricePredictionWidget';
 import {
   Sprout,
   Package,
@@ -75,7 +76,7 @@ export const FarmerDashboard = () => {
         <div className="relative z-10 max-w-2xl">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-900/60 text-emerald-200 border border-emerald-500/30 text-xs font-semibold uppercase tracking-wider mb-3">
             <Sprout className="w-3.5 h-3.5 text-emerald-300" />
-            <span>Farmer Operations, Logistics & AI Matching Console • Version 5.0</span>
+            <span>Farmer Operations, AI Forecasting & Matching Console • Version 6.0</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
             Namaste, {user?.fullName || 'Farmer'}!
@@ -115,6 +116,13 @@ export const FarmerDashboard = () => {
             >
               <TrendingUp className="w-3.5 h-3.5" />
               AI Buyer Matching
+            </Link>
+            <Link
+              to="/dashboard/farmer/price-prediction"
+              className="px-4 py-2 bg-white/15 hover:bg-white/25 text-white border border-white/25 font-bold rounded-xl transition-colors shadow-sm inline-flex items-center gap-1.5"
+            >
+              <TrendingUp className="w-3.5 h-3.5 text-amber-300" />
+              Crop Price Forecast
             </Link>
           </div>
         </div>
@@ -315,6 +323,9 @@ export const FarmerDashboard = () => {
           </div>
         </div>
       </div>
+
+      {/* V6.0 ML Crop Price Prediction Widget */}
+      <AiPricePredictionWidget />
     </div>
   );
 };
