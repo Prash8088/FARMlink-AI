@@ -29,7 +29,7 @@ export const LandingPage = () => {
           {/* Badge */}
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-100/80 border border-emerald-200 text-emerald-800 text-xs font-semibold uppercase tracking-wider mb-8 shadow-xs">
             <Sparkles className="w-4 h-4 text-emerald-600" />
-            <span>Version 1.0 Foundation Live • AI-Powered Marketplace</span>
+            <span>Version 8.0 Production Platform • End-to-End AgriTech Ecosystem</span>
           </div>
 
           {/* Heading */}
@@ -197,8 +197,8 @@ export const LandingPage = () => {
                   <span>Farm profile with land area, location, and crops grown</span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <Sparkles className="w-4 h-4 text-emerald-500 flex-shrink-0 mt-0.5" />
-                  <span className="text-slate-500">Upcoming V2: AI Crop Price Prediction & Harvest Planning</span>
+                  <Sparkles className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
+                  <span className="text-slate-700 font-medium">Live ML Crop Price Forecasting & Net Profit Optimizer</span>
                 </li>
               </ul>
               <div className="mt-8">
@@ -232,8 +232,8 @@ export const LandingPage = () => {
                   <span>Configurable procurement category preferences</span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <Sparkles className="w-4 h-4 text-blue-500 flex-shrink-0 mt-0.5" />
-                  <span className="text-slate-500">Upcoming V2: AI Buyer Matching & Bulk Contract Generator</span>
+                  <Sparkles className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
+                  <span className="text-slate-700 font-medium">AI Buyer-Crop Matching, Price Negotiation & Blockchain Audit</span>
                 </li>
               </ul>
               <div className="mt-8">
@@ -267,8 +267,8 @@ export const LandingPage = () => {
                   <span>Operating routes and geographic regional preferences</span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <Sparkles className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
-                  <span className="text-slate-500">Upcoming V2: Smart Route Optimization & Live GPS Transit</span>
+                  <Sparkles className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+                  <span className="text-slate-700 font-medium">Quotation Bidding, OSRM Route Maps & Milestone Tracking</span>
                 </li>
               </ul>
               <div className="mt-8">
@@ -288,29 +288,29 @@ export const LandingPage = () => {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-slate-900 text-white rounded-3xl p-8 sm:p-12 overflow-hidden relative">
           <div className="max-w-3xl relative z-10">
-            <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider">Enterprise Security</span>
+            <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider">Enterprise Architecture</span>
             <h2 className="text-2xl sm:text-3xl font-bold mt-2 mb-4">
-              Version 1 Production-Grade Foundation
+              Version 8.0 Hardened Full-Stack & AI Platform
             </h2>
             <p className="text-slate-300 text-sm leading-relaxed mb-8">
-              FARMlink AI is built on a resilient, modular full-stack architecture featuring MongoDB Atlas, Express REST APIs, JWT authentication with secure HTTP-only cookies, bcryptjs password hashing, role-based authorization guards, and responsive Tailwind UI.
+              FARMlink AI combines MongoDB Atlas, Express REST APIs, React + Vite UI, Python FastAPI Scikit-learn models, OpenStreetMap OSRM routing, and Solidity tamper-evident order audits into one secure, production-ready supply chain platform.
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs font-medium">
               <div className="p-3 rounded-xl bg-slate-800/80 border border-slate-700">
-                <p className="text-emerald-400 font-bold mb-1">JWT Tokens</p>
-                <p className="text-slate-400">HTTP-only cookie + Bearer</p>
+                <p className="text-emerald-400 font-bold mb-1">JWT & bcryptjs</p>
+                <p className="text-slate-400">HTTP-only cookies + RBAC</p>
               </div>
               <div className="p-3 rounded-xl bg-slate-800/80 border border-slate-700">
-                <p className="text-emerald-400 font-bold mb-1">bcryptjs</p>
-                <p className="text-slate-400">12 Salt Rounds Hashing</p>
+                <p className="text-emerald-400 font-bold mb-1">FastAPI ML</p>
+                <p className="text-slate-400">Buyer Match & Price Forecasts</p>
               </div>
               <div className="p-3 rounded-xl bg-slate-800/80 border border-slate-700">
-                <p className="text-emerald-400 font-bold mb-1">RBAC System</p>
-                <p className="text-slate-400">Farmer, Buyer, Transporter, Admin</p>
+                <p className="text-emerald-400 font-bold mb-1">Solidity Audit</p>
+                <p className="text-slate-400">RFC 8785 Keccak-256 Registry</p>
               </div>
               <div className="p-3 rounded-xl bg-slate-800/80 border border-slate-700">
-                <p className="text-emerald-400 font-bold mb-1">MongoDB Atlas</p>
-                <p className="text-slate-400">Mongoose Schemas & Indexes</p>
+                <p className="text-emerald-400 font-bold mb-1">Smart Logistics</p>
+                <p className="text-slate-400">OSRM Maps & Profit Engine</p>
               </div>
             </div>
           </div>

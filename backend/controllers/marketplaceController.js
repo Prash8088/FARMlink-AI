@@ -1,5 +1,6 @@
 const { Product, PRODUCT_CATEGORIES } = require('../models/Product');
 const User = require('../models/User');
+const { escapeRegex } = require('../middleware/validationMiddleware');
 
 /**
  * @desc    Get active, available marketplace products with search, filter, sort & pagination
@@ -32,8 +33,8 @@ const getMarketplaceProducts = async (req, res, next) => {
     };
 
     // Text / keyword search
-    if (search && search.trim()) {
-      const searchRegex = new RegExp(search.trim(), 'i');
+    if (typeof search === 'string' && search.trim()) {
+      const searchRegex = new RegExp(escapeRegex(search.trim()), 'i');
       query.$or = [
         { cropName: searchRegex },
         { category: searchRegex },
@@ -50,13 +51,13 @@ const getMarketplaceProducts = async (req, res, next) => {
     }
 
     // State filter
-    if (state && state.trim()) {
-      query.state = new RegExp(`^${state.trim()}$`, 'i');
+    if (typeof state === 'string' && state.trim()) {
+      query.state = new RegExp(`^${escapeRegex(state.trim())}$`, 'i');
     }
 
     // District filter
-    if (district && district.trim()) {
-      query.district = new RegExp(district.trim(), 'i');
+    if (typeof district === 'string' && district.trim()) {
+      query.district = new RegExp(escapeRegex(district.trim()), 'i');
     }
 
     // Quality Grade filter

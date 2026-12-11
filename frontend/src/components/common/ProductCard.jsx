@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { formatCurrency, formatDate } from '../../utils/formatters';
+import { formatCurrency, formatDate, resolveAssetUrl } from '../../utils/formatters';
 import {
   MapPin,
   Calendar,
@@ -26,10 +26,7 @@ export const ProductCard = ({
 }) => {
   const isAvailable = product.status === 'available';
   const isDeactivatedByAdmin = product.status === 'deactivated_by_admin';
-  const coverImage =
-    product.images && product.images.length > 0
-      ? product.images[0]
-      : 'https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&q=80&w=800';
+  const coverImage = resolveAssetUrl(product.images && product.images[0]);
 
   const totalLotValue = (product.quantity || 0) * (product.pricePerUnit || 0);
 

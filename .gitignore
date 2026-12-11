@@ -13,6 +13,20 @@ dist/
 dist-ssr/
 build/
 *.local
+artifacts/
+cache/
+blockchain/artifacts/
+blockchain/cache/
+
+# Python AI Service
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+ai-service/.venv/
+ai-service/data/
+*.parquet
 
 # Logs
 logs/

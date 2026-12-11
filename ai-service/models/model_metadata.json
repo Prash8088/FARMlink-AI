@@ -1,0 +1,22 @@
+{
+  "modelVersion": "v5.0-gbrt",
+  "algorithm": "GradientBoostingClassifier",
+  "trainedAt": "2026-12-09T17:47:06.205385+00:00",
+  "totalSamples": 915,
+  "liveInteractionSamples": 5,
+  "validationAccuracy": 0.9344,
+  "validationRocAuc": 0.9817,
+  "featureImportances": {
+    "category_match": 0.498,
+    "crop_keyword_sim": 0.0953,
+    "price_fit": 0.1775,
+    "quantity_fit": 0.0421,
+    "quality_fit": 0.0092,
+    "location_score": 0.0384,
+    "buyer_reliability": 0.0394,
+    "category_affinity": 0.0408,
+    "has_explicit_prefs": 0.001,
+    "is_actively_sourcing": 0.0241,
+    "is_verified_buyer": 0.0341
+  }
+}

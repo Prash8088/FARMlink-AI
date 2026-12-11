@@ -2,6 +2,10 @@ const User = require('../models/User');
 const { Product } = require('../models/Product');
 const { Order } = require('../models/Order');
 const { successResponse, errorResponse } = require('../utils/apiResponse');
+const { escapeRegex } = require('../middleware/validationMiddleware');
+
+const ALLOWED_USER_SORT_FIELDS = ['createdAt', 'fullName', 'email', 'role', 'isActive'];
+const ALLOWED_PRODUCT_SORT_FIELDS = ['createdAt', 'cropName', 'pricePerUnit', 'quantity', 'status'];
 
 /**
  * @desc    Get Admin Dashboard Summary & Counts
@@ -94,8 +98,8 @@ const getAllUsers = async (req, res, next) => {
     }
 
     // Search by name, email, or phone
-    if (search.trim()) {
-      const regex = new RegExp(search.trim(), 'i');
+    if (typeof search === 'string' && search.trim()) {
+      const regex = new RegExp(escapeRegex(search.trim()), 'i');
       query.$or = [{ fullName: regex }, { email: regex }, { phone: regex }];
     }
 
@@ -103,7 +107,8 @@ const getAllUsers = async (req, res, next) => {
     const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
     const skip = (pageNum - 1) * limitNum;
 
-    const sortOption = { [sortBy]: sortOrder === 'asc' ? 1 : -1 };
+    const safeSortBy = ALLOWED_USER_SORT_FIELDS.includes(sortBy) ? sortBy : 'createdAt';
+    const sortOption = { [safeSortBy]: sortOrder === 'asc' ? 1 : -1 };
 
     const [users, total] = await Promise.all([
       User.find(query)
@@ -189,8 +194,8 @@ const getAllProducts = async (req, res, next) => {
     if (category) query.category = category;
     if (status) query.status = status;
 
-    if (search.trim()) {
-      const regex = new RegExp(search.trim(), 'i');
+    if (typeof search === 'string' && search.trim()) {
+      const regex = new RegExp(escapeRegex(search.trim()), 'i');
       query.$or = [{ cropName: regex }, { description: regex }, { pickupLocation: regex }];
     }
 
@@ -198,7 +203,8 @@ const getAllProducts = async (req, res, next) => {
     const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
     const skip = (pageNum - 1) * limitNum;
 
-    const sortOption = { [sortBy]: sortOrder === 'asc' ? 1 : -1 };
+    const safeProductSortBy = ALLOWED_PRODUCT_SORT_FIELDS.includes(sortBy) ? sortBy : 'createdAt';
+    const sortOption = { [safeProductSortBy]: sortOrder === 'asc' ? 1 : -1 };
 
     const [products, total] = await Promise.all([
       Product.find(query)

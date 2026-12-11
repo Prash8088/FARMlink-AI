@@ -237,7 +237,7 @@ export const AdminDashboard = () => {
         <div className="relative z-10 max-w-3xl">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-900/60 text-purple-200 border border-purple-500/30 text-xs font-semibold uppercase tracking-wider mb-3">
             <ShieldCheck className="w-3.5 h-3.5 text-purple-300" />
-            <span>Master Administration Console</span>
+            <span>Master Administration Console • Version 8.0</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
             Platform Command Center

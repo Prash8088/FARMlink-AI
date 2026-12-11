@@ -4,6 +4,7 @@ import useAuth from '../../hooks/useAuth';
 import { productService } from '../../services/productService';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import { Alert } from '../../components/common/Alert';
+import { AiBuyerMatchesPanel } from '../../components/matching/AiBuyerMatchesPanel';
 import {
   ArrowLeft,
   MapPin,
@@ -334,6 +335,11 @@ export const ProductDetailPage = () => {
           </div>
         </div>
       </div>
+
+      {/* V5.0 AI Recommended Buyers Panel (Farmer Owner or Admin) */}
+      {(isFarmerOwner || user?.role === 'admin') && (
+        <AiBuyerMatchesPanel product={product} />
+      )}
 
       {/* Quick Stock Modal */}
       {showStockModal && (

@@ -1,5 +1,8 @@
 const { Product } = require('../models/Product');
 const { successResponse, errorResponse } = require('../utils/apiResponse');
+const { escapeRegex } = require('../middleware/validationMiddleware');
+
+const ALLOWED_PRODUCT_SORTS = ['createdAt', 'cropName', 'pricePerUnit', 'quantity', 'status'];
 
 /**
  * @desc    Create a new agricultural product listing
@@ -86,8 +89,8 @@ const getMyProducts = async (req, res, next) => {
       query.status = status;
     }
 
-    if (search.trim()) {
-      const regex = new RegExp(search.trim(), 'i');
+    if (typeof search === 'string' && search.trim()) {
+      const regex = new RegExp(escapeRegex(search.trim()), 'i');
       query.$or = [{ cropName: regex }, { description: regex }];
     }
 
@@ -95,7 +98,8 @@ const getMyProducts = async (req, res, next) => {
     const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
     const skip = (pageNum - 1) * limitNum;
 
-    const sortOption = { [sortBy]: sortOrder === 'asc' ? 1 : -1 };
+    const safeSortBy = ALLOWED_PRODUCT_SORTS.includes(sortBy) ? sortBy : 'createdAt';
+    const sortOption = { [safeSortBy]: sortOrder === 'asc' ? 1 : -1 };
 
     const [products, total, totalAvailable, totalUnavailable] = await Promise.all([
       Product.find(query).sort(sortOption).skip(skip).limit(limitNum),

@@ -3,6 +3,8 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { orderService } from '../../services/orderService';
 import { useAuth } from '../../hooks/useAuth';
 import { NegotiationThread } from '../../components/orders/NegotiationThread';
+import { BlockchainAuditTrail } from '../../components/orders/BlockchainAuditTrail';
+import { OrderLogisticsSection } from '../../components/logistics/OrderLogisticsSection';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import { ORDER_STATUS_CONFIG } from '../../utils/constants';
 import {
@@ -232,12 +234,23 @@ export const OrderDetailPage = () => {
           </div>
         </div>
 
-        {/* Right Column: Interactive Negotiation Thread (8 cols) */}
-        <div className="lg:col-span-8">
+        {/* Right Column: Interactive Negotiation Thread, Logistics & Blockchain Audit Trail (8 cols) */}
+        <div className="lg:col-span-8 space-y-6">
           <NegotiationThread
             order={order}
             onOrderUpdated={(updated) => setOrder(updated)}
             currentUser={user}
+          />
+
+          <OrderLogisticsSection
+            order={order}
+            currentUser={user}
+            onOrderUpdated={() => fetchOrder()}
+          />
+
+          <BlockchainAuditTrail
+            orderId={order._id}
+            orderNumber={order.orderNumber}
           />
         </div>
       </div>

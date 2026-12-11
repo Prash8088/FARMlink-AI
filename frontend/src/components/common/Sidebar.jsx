@@ -40,10 +40,12 @@ export const Sidebar = () => {
         return [
           { label: 'Overview', path: '/dashboard/farmer', icon: LayoutDashboard },
           { label: 'Produce Listings', path: '/dashboard/farmer/products', icon: Package, badge: 'Catalog' },
+          { label: 'Profit Intelligence', path: '/dashboard/farmer/profit-intelligence', icon: ShieldCheck, badge: 'V7 AI' },
+          { label: 'AI Price Forecast', path: '/dashboard/farmer/price-prediction', icon: TrendingUp, badge: 'V6 ML' },
+          { label: 'AI Buyer Matching', path: '/dashboard/farmer/matching', icon: Layers, badge: 'V5 AI' },
           { label: 'Incoming Orders', path: '/dashboard/farmer/orders', icon: Inbox, badge: 'V3 Live' },
+          { label: 'Transport & Freight', path: '/dashboard/farmer/logistics', icon: Truck, badge: 'V4 Live' },
           { label: 'Farm Profile', path: '/profile', icon: Tractor },
-          { label: 'Crop Price Forecast', path: '#', icon: TrendingUp, badge: 'V4' },
-          { label: 'Transport Booking', path: '#', icon: Truck, badge: 'V4' },
           { label: 'Settings', path: '/settings', icon: Settings }
         ];
 
@@ -52,17 +54,15 @@ export const Sidebar = () => {
           { label: 'Overview', path: '/dashboard/buyer', icon: LayoutDashboard },
           { label: 'Produce Marketplace', path: '/marketplace', icon: Store, badge: 'V3 Live' },
           { label: 'My Orders & Negotiations', path: '/dashboard/buyer/orders', icon: ShoppingBag, badge: 'V3 Live' },
+          { label: 'Logistics Tracker', path: '/dashboard/buyer/logistics', icon: Truck, badge: 'V4 Live' },
           { label: 'Business Profile', path: '/profile', icon: Building2 },
-          { label: 'Logistics Tracker', path: '#', icon: Truck, badge: 'V4' },
           { label: 'Settings', path: '/settings', icon: Settings }
         ];
 
       case 'transporter':
         return [
-          { label: 'Overview', path: '/dashboard/transporter', icon: LayoutDashboard },
+          { label: 'Logistics Console', path: '/dashboard/transporter', icon: LayoutDashboard, badge: 'V4 Live' },
           { label: 'Vehicle Profile', path: '/profile', icon: Truck },
-          { label: 'Freight Requests', path: '#', icon: Package, badge: 'V4' },
-          { label: 'Trip Management', path: '#', icon: Layers, badge: 'V4' },
           { label: 'Settings', path: '/settings', icon: Settings }
         ];
 
@@ -70,6 +70,7 @@ export const Sidebar = () => {
         return [
           { label: 'Dashboard Overview', path: '/dashboard/admin', icon: LayoutDashboard },
           { label: 'Orders & Contracts', path: '/dashboard/admin/orders', icon: ShoppingBag, badge: 'V3 Live' },
+          { label: 'Logistics Oversight', path: '/dashboard/admin/logistics', icon: Truck, badge: 'V4 Live' },
           { label: 'Marketplace Directory', path: '/dashboard/admin?tab=products', icon: Package },
           { label: 'User Directory', path: '/dashboard/admin?tab=users', icon: Users },
           { label: 'Platform Statistics', path: '/dashboard/admin?tab=stats', icon: TrendingUp },
